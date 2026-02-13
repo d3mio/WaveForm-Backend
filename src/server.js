@@ -1,0 +1,22 @@
+require('dotenv').config();
+const http = require('http');
+const app = require('./app');
+
+// Server configuration
+const PORT = process.env.PORT || 5000;
+
+// Create HTTP Server
+const server = http.createServer(app);
+
+// Start server
+server.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+});
+
+// Handle graceful shutdown if needed
+process.on('SIGTERM', () => {
+    console.log('SIGTERM signal received: closing HTTP server');
+    server.close(() => {
+        console.log('HTTP server closed');
+    });
+});
