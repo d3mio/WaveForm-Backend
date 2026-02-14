@@ -25,11 +25,11 @@ class UserService {
         const user = this.users.get(id);
         if (!user) return null;
 
-        if (data.firstName) user.firstName = data.firstName;
-        if (data.lastName) user.lastName = data.lastName;
-        if (data.preferredName) user.preferredName = data.preferredName;
-        if (data.backupEmail) user.backupEmail = data.backupEmail;
-        if (data.language) user.language = data.language;
+        if (data.firstName !== undefined) user.firstName = data.firstName;
+        if (data.lastName !== undefined) user.lastName = data.lastName;
+        if (data.preferredName !== undefined) user.preferredName = data.preferredName;
+        if (data.backupEmail !== undefined) user.backupEmail = data.backupEmail;
+        if (data.language !== undefined) user.language = data.language;
         // Email usually managed separately for security
 
         return user;

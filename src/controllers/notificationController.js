@@ -2,7 +2,7 @@ const notificationService = require('../services/notificationService');
 
 exports.getNotifications = (req, res) => {
     // Assuming auth middleware populated req.user
-    const userId = req.user.id || '1';
+    const userId = req.user ? req.user.id : '1';
     const notifications = notificationService.getNotifications(userId);
     res.json(notifications);
 };
