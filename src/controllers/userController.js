@@ -64,6 +64,28 @@ class UserController {
             res.status(500).json({ error: 'Internal server error' });
         }
     }
+
+    /**
+     * Upload User Avatar
+     */
+    uploadAvatar(req, res) {
+        if (!req.file) {
+            return res.status(400).json({ error: 'No file uploaded' });
+        }
+
+        // Construct public URL (adjust based on your server config)
+        // Assuming server serves 'uploads' folder statically at /uploads
+        const avatarUrl = `/uploads/${req.file.filename}`;
+
+        // TODO: Update user record in DB with this URL
+        // const userId = req.user ? req.user.id : '1';
+        // userService.updateAvatar(userId, avatarUrl);
+
+        res.json({
+            message: 'File uploaded successfully',
+            avatarUrl: avatarUrl
+        });
+    }
 }
 
 module.exports = new UserController();
