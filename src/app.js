@@ -10,17 +10,14 @@ app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use('/uploads', express.static('uploads'));
 
-// Mock Authentication Middleware
-const authMiddleware = require('./middleware/authentication');
-app.use(authMiddleware);
+// Routes are mounted directly below
+const authRoutes = require('./routes/auth');
+const meRoutes = require('./routes/me');
 
-// Routes
-const routes = require('./routes/index');
+app.use('/auth', authRoutes);
+app.use('/me', meRoutes);
 
-
-app.use('/api', routes); // Mount routes at /api, so /api/users/profile becomes /api/users/profile
-
-// Default route for debugging
+// Default route
 app.get('/', (req, res) => {
     res.send('ICECAP-Lite Backend is running!');
 });
