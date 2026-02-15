@@ -8,7 +8,10 @@ class User {
         // Name details
         this.firstName = name.split(' ')[0] || '';
         this.lastName = name.split(' ').slice(1).join(' ') || '';
-        this.preferredName = this.firstName;
+        // Name details
+        this.firstName = name.split(' ')[0] || '';
+        this.lastName = name.split(' ').slice(1).join(' ') || '';
+        this.preferredName = null; // Set to null to prompt user for "Calling Name"
 
         // Contact
         this.backupEmail = '';
