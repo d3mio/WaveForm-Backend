@@ -2,16 +2,10 @@ const mongoose = require('mongoose');
 
 const connectDB = async () => {
     try {
-        const mongoURI = process.env.MONGO_URI || 'mongodb://localhost:27017/icecap-lite';
-
-        await mongoose.connect(mongoURI, {
-            useNewUrlParser: true,
-            useUnifiedTopology: true,
-        });
-
-        console.log(`MongoDB Connected: ${mongoURI}`);
+        await mongoose.connect(process.env.MONGO_URI || 'mongodb://localhost:27017/wave-form');
+        console.log('MongoDB Connected...');
     } catch (err) {
-        console.error(`Error connecting to MongoDB: ${err.message}`);
+        console.error(err.message);
         // Exit process with failure
         process.exit(1);
     }
