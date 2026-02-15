@@ -4,31 +4,36 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 
-// Ensure uploads directory exists
+/**
+ * Routes for handling user profile and account configuration.
+ */
+
+// Configure the system to handle profile photo uploads
 const uploadDir = 'uploads';
 if (!fs.existsSync(uploadDir)) {
     fs.mkdirSync(uploadDir);
 }
 
-// Configure Multer Storage
 const storage = multer.diskStorage({
-    destination: function (req, file, cb) {
+    destination: (req, file, cb) => {
         cb(null, 'uploads/');
     },
-    filename: function (req, file, cb) {
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-        cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+    filename: (req, file, cb) => {
+        const uniqueID = Date.now() + '-' + Math.round(Math.random() * 1E9);
+        cb(null, file.fieldname + '-' + uniqueID + path.extname(file.originalname));
     }
 });
 
 const upload = multer({ storage: storage });
 
-// Profile Management
+// View and edit profile information
 router.get('/profile', userController.getProfile);
 router.put('/profile', userController.updateProfile);
+
+// Updates profile picture
 router.post('/avatar', upload.single('avatar'), userController.uploadAvatar);
 
-// Settings Management
+// Updates global app settings (notifications, health data links)
 router.put('/settings', userController.updateSettings);
 
 module.exports = router;
