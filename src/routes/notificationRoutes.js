@@ -1,40 +1,23 @@
-const express = require('express');
-const router = express.Router();
+const router = require('express').Router();
 const notificationController = require('../controllers/notificationController');
 
 /**
- * @route GET /api/notifications
- * @desc Get all notifications for user
- * @access Private
+ * Routes for the User Alerts and Notifications system.
  */
+
+// Gets the list of all alerts for the user
 router.get('/', notificationController.getNotifications);
 
-/**
- * @route POST /api/notifications/send
- * @desc Create a new notification (for testing or admin)
- * @access Private/Admin
- */
+// Triggers a new alert to be sent
 router.post('/send', notificationController.sendNotification);
 
-/**
- * @route PUT /api/notifications/:id/read
- * @desc Mark a notification as read
- * @access Private
- */
+// Marks a single alert as read
 router.put('/:id/read', notificationController.markAsRead);
 
-/**
- * @route PUT /api/notifications/read-all
- * @desc Mark all notifications as read for the user
- * @access Private
- */
+// Marks all of a user's alerts as read
 router.put('/read-all', notificationController.markAllAsRead);
 
-/**
- * @route DELETE /api/notifications/:id
- * @desc Delete a notification
- * @access Private
- */
+// Deletes an alert from the user's history
 router.delete('/:id', notificationController.deleteNotification);
 
 module.exports = router;
