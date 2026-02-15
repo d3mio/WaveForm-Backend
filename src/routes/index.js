@@ -7,7 +7,7 @@ const notificationRoutes = require('./notificationRoutes');
 
 // Placeholder Routes (Commented out until implemented)
 // const authRoutes = require('./authRoutes'); 
-// const deviceRoutes = require('./deviceRoutes');
+const deviceRoutes = require('./deviceRoutes');
 // const moodRoutes = require('./moodRoutes');
 const tdcsRoutes = require('./tdcsRoutes');
 // const activityRoutes = require('./activityRoutes');
@@ -21,7 +21,7 @@ router.use('/users', userRoutes);
 router.use('/notifications', notificationRoutes);
 
 // router.use('/auth', authRoutes);
-// router.use('/devices', deviceRoutes);
+router.use('/devices', deviceRoutes);
 // router.use('/mood', moodRoutes);
 router.use('/tdcs', tdcsRoutes);
 // router.use('/activity', activityRoutes);
