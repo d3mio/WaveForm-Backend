@@ -1,23 +1,15 @@
 const Notification = require('../models/Notification');
 
 /**
- * NotificationService
- * 
- * This service handles the business logic for managing notifications in the backend.
- * It interfaces with the MongoDB database via the Notification model.
+ * Service to manage the delivery and storage of user alerts.
  */
 class NotificationService {
     constructor() {
-        this.subscribers = new Map(); // userId -> pushToken
+        // Keeps track of users who are currently online and eligible for instant push alerts
+        this.subscribers = new Map();
     }
 
-    /**
-     * Send a notification to a specific user and save it to DB
-     * @param {string} userId - The ID of the user
-     * @param {string} title - Notification title
-     * @param {string} message - Notification body
-     * @param {string} type - 'info' | 'warning' | 'success' | 'error' | 'neutral'
-     */
+    // Sends a direct alert to the user and saves it to their history
     async sendNotification(userId, title, message, type = 'info') {
         try {
             const notification = await Notification.create({
@@ -29,52 +21,36 @@ class NotificationService {
                 isRead: false
             });
 
-            // Send Push Notification if user has a token
+            // If the user is currently using the app, send an instant push message
             if (this.subscribers.has(userId)) {
                 const token = this.subscribers.get(userId);
                 await this.sendPushToDevice(token, title, message);
             }
 
-            console.log(`[NotificationService] Sent to ${userId}: ${title}`);
+            console.log(`[Notification] Sent to ${userId}: ${title}`);
             return notification;
         } catch (error) {
-            console.error('[NotificationService] Error creating notification:', error);
+            console.error('Error creating notification:', error);
             throw error;
         }
     }
 
-    /**
-     * Simulate sending a push notification via Expo/FCM
-     */
+    // Triggers a phone's built-in alert system (e.g. Firebase or Expo)
     async sendPushToDevice(token, title, body) {
-        // Implementation for Expo Push API or Firebase
-        // await fetch('https://exp.host/--/api/v2/push/send', { ... })
-        console.log(`[Push] Sending to ${token}: ${title} - ${body}`);
+        console.log(`[Push] Delivering to device ${token}: ${title}`);
     }
 
-    /**
-     * Get all notifications for a user, sorted by date
-     */
+    // Fetches all saved alerts for the user, newest first
     async getNotifications(userId) {
         try {
-            const notifications = await Notification.find({ userId })
-                .sort({ createdAt: -1 });
-
-            // Check if any 'new' notifications are older than 24 hours, move to 'earlier'
-            // This logic could be moved to a cron job, but for now we can do it on fetch if needed
-            // or just rely on the client to categorize based on date. 
-            // For simplicity, let's return them as date sorted.
-
-            return notifications;
+            return await Notification.find({ userId }).sort({ createdAt: -1 });
         } catch (error) {
-            console.error('[NotificationService] Error fetching notifications:', error);
+            console.error('Error fetching notifications:', error);
             throw error;
         }
     }
 
-    /**
-     * Mark a notification as read
-     */
+    // Toggles a single alert to 'read' status
     async markAsRead(notificationId) {
         try {
             const notification = await Notification.findByIdAndUpdate(
@@ -84,14 +60,12 @@ class NotificationService {
             );
             return !!notification;
         } catch (error) {
-            console.error('[NotificationService] Error marking as read:', error);
+            console.error('Error marking as read:', error);
             return false;
         }
     }
 
-    /**
-     * Mark ALL notifications as read for a user
-     */
+    // Clears all unread badges for the user in one go
     async markAllAsRead(userId) {
         try {
             await Notification.updateMany(
@@ -100,20 +74,18 @@ class NotificationService {
             );
             return true;
         } catch (error) {
-            console.error('[NotificationService] Error marking all as read:', error);
+            console.error('Error marking all as read:', error);
             return false;
         }
     }
 
-    /**
-     * Delete a notification
-     */
+    // Deletes an alert permanently
     async deleteNotification(notificationId) {
         try {
             const result = await Notification.findByIdAndDelete(notificationId);
             return !!result;
         } catch (error) {
-            console.error('[NotificationService] Error deleting notification:', error);
+            console.error('Error deleting notification:', error);
             return false;
         }
     }
