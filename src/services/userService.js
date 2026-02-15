@@ -6,7 +6,7 @@ class UserService {
         this.users = new Map();
 
         // Mock User for testing
-        const mockUser = new User('1', 'ashensankalpa@gmail.com', 'password123', 'Ashen Sankalpa');
+        const mockUser = new User('1', 'ashen.sankalpa@gmail.com', 'password123', 'Ashen Sankalpa');
         this.users.set(mockUser.id, mockUser);
         console.log("Mock user initialized: " + mockUser.email);
     }
