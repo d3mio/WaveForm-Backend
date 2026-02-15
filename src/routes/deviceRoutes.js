@@ -1,26 +1,17 @@
-const express = require('express');
-const router = express.Router();
+const router = require('express').Router();
 const deviceController = require('../controllers/deviceController');
 
 /**
- * @route GET /api/devices/status
- * @desc Get Mock device status
- * @access Private
+ * Routes for managing the ICECAP-Lite wearable hardware.
  */
+
+// Gets the current health and battery stats of the device
 router.get('/status', deviceController.getDeviceStatus);
 
-/**
- * @route POST /api/devices/pair
- * @desc Simulate pairing
- * @access Private
- */
+// Links the phone to the device wirelessly
 router.post('/pair', deviceController.pairDevice);
 
-/**
- * @route POST /api/devices/disconnect
- * @desc Simulate disconnect
- * @access Private
- */
+// Unlinks the device
 router.post('/disconnect', deviceController.disconnectDevice);
 
 module.exports = router;
