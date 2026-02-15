@@ -1,4 +1,9 @@
 {
+    "name": "backend",
+    "version": "1.0.0",
+    "dependencies": {}
+}
+{
     "name": "icecap-lite-backend",
     "version": "1.0.0",
     "description": "Backend API for ICECAP Lite Platform",
