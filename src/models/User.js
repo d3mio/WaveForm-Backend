@@ -1,25 +1,24 @@
-
+/**
+ * Represents a user profile within the system.
+ */
 class User {
     constructor(id, email, password, name) {
         this.id = id;
         this.email = email;
-        this.password = password; // In real app, this should be hashed
+        this.password = password;
 
-        // Name details
+        // Split the full name into first and last categories
         this.firstName = name.split(' ')[0] || '';
         this.lastName = name.split(' ').slice(1).join(' ') || '';
-        // Name details
-        this.firstName = name.split(' ')[0] || '';
-        this.lastName = name.split(' ').slice(1).join(' ') || '';
-        this.preferredName = null; // Set to null to prompt user for "Calling Name"
 
-        // Contact
+        // This is the name the app uses to address the user (e.g. 'Hello, Ash')
+        this.preferredName = null;
+
         this.backupEmail = '';
-
         this.language = 'English (US)';
         this.avatar = null;
 
-        // Preferences
+        // Default app preferences and notification toggles
         this.settings = {
             notifications: {
                 deviceStatus: true,
@@ -49,6 +48,7 @@ class User {
         this.lastLogin = new Date();
     }
 
+    // Combines first and last name for display
     getFullName() {
         return `${this.firstName} ${this.lastName}`;
     }
