@@ -1,49 +1,46 @@
+const Notification = require('../models/Notification');
 
 /**
  * NotificationService
  * 
  * This service handles the business logic for managing notifications in the backend.
- * In a production environment, this would interface with a database (e.g., MongoDB, PostgreSQL)
- * and a Push Notification provider (e.g., Firebase Cloud Messaging, Expo Push API).
+ * It interfaces with the MongoDB database via the Notification model.
  */
-
 class NotificationService {
     constructor() {
-        // In-memory store for demonstration (would be Database model in real app)
-        this.notifications = [];
         this.subscribers = new Map(); // userId -> pushToken
     }
 
     /**
-     * Send a notification to a specific user
+     * Send a notification to a specific user and save it to DB
      * @param {string} userId - The ID of the user
      * @param {string} title - Notification title
      * @param {string} message - Notification body
-     * @param {string} type - 'info' | 'warning' | 'success'
+     * @param {string} type - 'info' | 'warning' | 'success' | 'error' | 'neutral'
      */
     async sendNotification(userId, title, message, type = 'info') {
-        const notification = {
-            id: Date.now().toString(),
-            userId,
-            title,
-            message,
-            type,
-            timestamp: new Date(),
-            read: false,
-            category: 'new'
-        };
+        try {
+            const notification = await Notification.create({
+                userId,
+                title,
+                message,
+                type,
+                category: 'new',
+                isRead: false
+            });
 
-        // Save to database
-        this.notifications.push(notification);
+            // Send Push Notification if user has a token
+            if (this.subscribers.has(userId)) {
+                const token = this.subscribers.get(userId);
+                await this.sendPushToDevice(token, title, message);
+            }
 
-        // Send Push Notification if user has a token
-        if (this.subscribers.has(userId)) {
-            const token = this.subscribers.get(userId);
-            await this.sendPushToDevice(token, title, message);
+            console.log(`[NotificationService] Sent to ${userId}: ${title}`);
+            return notification;
+        } catch (error) {
+            console.error('[NotificationService] Error creating notification:', error);
+            throw error;
         }
-
-        console.log(`[NotificationService] Sent to ${userId}: ${title}`);
-        return notification;
     }
 
     /**
@@ -56,97 +53,68 @@ class NotificationService {
     }
 
     /**
-     * Get all notifications for a user
+     * Get all notifications for a user, sorted by date
      */
-    getNotifications(userId) {
-        return this.notifications
-            .filter(n => n.userId === userId)
-            .sort((a, b) => b.timestamp - a.timestamp);
+    async getNotifications(userId) {
+        try {
+            const notifications = await Notification.find({ userId })
+                .sort({ createdAt: -1 });
+
+            // Check if any 'new' notifications are older than 24 hours, move to 'earlier'
+            // This logic could be moved to a cron job, but for now we can do it on fetch if needed
+            // or just rely on the client to categorize based on date. 
+            // For simplicity, let's return them as date sorted.
+
+            return notifications;
+        } catch (error) {
+            console.error('[NotificationService] Error fetching notifications:', error);
+            throw error;
+        }
     }
 
     /**
      * Mark a notification as read
      */
-    markAsRead(notificationId) {
-        const notification = this.notifications.find(n => n.id === notificationId);
-        if (notification) {
-            notification.read = true;
-            return true;
+    async markAsRead(notificationId) {
+        try {
+            const notification = await Notification.findByIdAndUpdate(
+                notificationId,
+                { isRead: true },
+                { new: true }
+            );
+            return !!notification;
+        } catch (error) {
+            console.error('[NotificationService] Error marking as read:', error);
+            return false;
         }
-        return false;
-    }
-
-    // --- Specific Use Cases ---
-
-    /**
-     * Triggered when a device connects
-     */
-    onDeviceConnected(userId, deviceId) {
-        return this.sendNotification(
-            userId,
-            "Device Connected",
-            `ICECAP-Lite ${deviceId} is now connected.`,
-            "success"
-        );
     }
 
     /**
-     * Triggered when a device disconnects
+     * Mark ALL notifications as read for a user
      */
-    onDeviceDisconnected(userId) {
-        return this.sendNotification(
-            userId,
-            "Device Disconnected",
-            "Your device connection was lost.",
-            "warning"
-        );
-    }
-
-    /**
-     * Triggered by a cron job or scheduler for daily mood check
-     */
-    scheduleMoodCheck(userId) {
-        return this.sendNotification(
-            userId,
-            "Time for Mood Check",
-            "How are you feeling today? value your mental health.",
-            "info"
-        );
-    }
-
-    /**
-     * Triggered when a session is completed
-     */
-    onSessionCompleted(userId, sessionType) {
-        return this.sendNotification(
-            userId,
-            "Session Completed",
-            `You completed a ${sessionType} session. Great job!`,
-            "success"
-        );
-    }
-
-    /**
-     * Check for broken streaks
-     */
-    checkStreak(userId, lastLoginDate) {
-        const today = new Date();
-        const diffDays = Math.floor((today - lastLoginDate) / (1000 * 60 * 60 * 24));
-
-        if (diffDays === 1) {
-            return this.sendNotification(
-                userId,
-                "Keep your streak!",
-                "You're on a roll! Log in today to maintain your streak.",
-                "info"
+    async markAllAsRead(userId) {
+        try {
+            await Notification.updateMany(
+                { userId, isRead: false },
+                { isRead: true }
             );
-        } else if (diffDays > 1) {
-            return this.sendNotification(
-                userId,
-                "Streak Broken",
-                "You missed a day, but don't worry! Start a new streak today.",
-                "warning"
-            );
+            return true;
+        } catch (error) {
+            console.error('[NotificationService] Error marking all as read:', error);
+            return false;
+        }
+    }
+
+    /**
+     * Delete a notification
+     */
+    async deleteNotification(notificationId) {
+        try {
+            const result = await Notification.findByIdAndDelete(notificationId);
+            return !!result;
+        } catch (error) {
+            console.error('[NotificationService] Error deleting notification:', error);
+            return false;
         }
     }
 }
