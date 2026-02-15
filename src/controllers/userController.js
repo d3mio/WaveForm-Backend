@@ -28,6 +28,7 @@ class UserController {
      */
     updateProfile(req, res) {
         const userId = req.user ? req.user.id : '1';
+        console.log(`[UserController] updateProfile for user ${userId} with body:`, req.body);
         const { firstName, lastName, preferredName, backupEmail, language } = req.body;
 
         try {
