@@ -45,8 +45,19 @@ class UserService {
 
             user.preferences = updatedPreferences;
             return await user.save();
+            return await user.save();
         } catch (error) {
             console.error('Error updating preferences:', error);
+            throw error;
+        }
+    }
+
+    // Updates the profile picture URL
+    async updateProfilePicture(userId, avatarUrl) {
+        try {
+            return await User.findByIdAndUpdate(userId, { profilePicture: avatarUrl }, { new: true });
+        } catch (error) {
+            console.error('Error updating profile picture:', error);
             throw error;
         }
     }
