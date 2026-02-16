@@ -16,9 +16,16 @@ class EegController {
     }
 
     // Retrieves recorded data from previous sessions
-    getSessionHistory(req, res) {
-        // This will be connected to the database in a future update
-        res.json({ message: 'History reports are coming soon!', history: [] });
+    async getSessionHistory(req, res) {
+        const userId = req.userId || (req.user && req.user.id) || '1';
+        try {
+            const EEGSession = require('../models/EEGSession');
+            const history = await EEGSession.find({ userId }).sort({ startTime: -1 });
+            res.json({ history });
+        } catch (error) {
+            console.error('getSessionHistory error:', error);
+            res.status(500).json({ error: 'Failed to fetch EEG session history' });
+        }
     }
 }
 
