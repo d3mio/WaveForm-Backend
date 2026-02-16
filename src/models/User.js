@@ -46,6 +46,10 @@ const userSchema = new mongoose.Schema({
             type: Boolean,
             default: true
         }
+    },
+    profilePicture: {
+        type: String, // URL to the uploaded image
+        default: null
     }
 }, {
     timestamps: true
