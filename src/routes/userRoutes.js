@@ -34,6 +34,6 @@ router.put('/profile', userController.updateProfile);
 router.post('/avatar', upload.single('avatar'), userController.uploadAvatar);
 
 // Updates global app settings (notifications, health data links)
-router.put('/settings', userController.updateSettings);
+router.put('/preferences', userController.updatePreferences);
 
 module.exports = router;

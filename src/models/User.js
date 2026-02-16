@@ -21,6 +21,31 @@ const userSchema = new mongoose.Schema({
         type: String,
         default: null,
         trim: true
+    },
+    backupEmail: {
+        type: String,
+        default: null,
+        lowercase: true,
+        trim: true
+    },
+    language: {
+        type: String,
+        default: 'English (US)',
+        trim: true
+    },
+    preferences: {
+        notificationsEnabled: {
+            type: Boolean,
+            default: true
+        },
+        sessionRemindersEnabled: {
+            type: Boolean,
+            default: true
+        },
+        healthDataSyncEnabled: {
+            type: Boolean,
+            default: true
+        }
     }
 }, {
     timestamps: true
