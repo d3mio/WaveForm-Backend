@@ -21,4 +21,9 @@ router.patch('/', userController.updateProfile);
 // @access  Private
 router.patch('/preferences', userController.updatePreferences);
 
+// @route   POST /me/avatar
+// @desc    Upload profile picture
+// @access  Private
+router.post('/avatar', require('../middleware/upload').single('avatar'), userController.uploadAvatar);
+
 module.exports = router;
