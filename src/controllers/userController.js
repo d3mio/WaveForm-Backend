@@ -67,18 +67,30 @@ class UserController {
     }
 
     // Processes a new profile picture upload
-    uploadAvatar(req, res) {
+    async uploadAvatar(req, res) {
         if (!req.file) {
             return res.status(400).json({ error: 'No image was provided' });
         }
 
+        const userId = req.userId || (req.user && req.user.id) || '1';
+
         // Generate the web link for the uploaded photo
+        // Assuming server is serving 'uploads' static folder at root /uploads
         const avatarUrl = `/uploads/${req.file.filename}`;
 
-        res.json({
-            message: 'Profile photo uploaded',
-            avatarUrl: avatarUrl
-        });
+        try {
+            // Update user in DB
+            const updatedUser = await userService.updateProfilePicture(userId, avatarUrl);
+
+            res.json({
+                message: 'Profile photo uploaded successfully',
+                avatarUrl: avatarUrl,
+                user: updatedUser
+            });
+        } catch (error) {
+            console.error('uploadAvatar error:', error);
+            res.status(500).json({ error: 'Failed to update profile picture' });
+        }
     }
 }
 
