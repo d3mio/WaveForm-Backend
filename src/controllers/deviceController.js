@@ -1,44 +1,93 @@
+const Device = require('../models/Device');
+
 /**
- * Handles communication with the physical ICECAP-Lite hardware.
+ * Handles communication and management for the wearable hardware.
  */
 
-// Provides the current status of the wearable device
-exports.getDeviceStatus = (req, res) => {
-    // If we don't know who the user is yet, we use a test ID
-    const userId = req.user ? req.user.id : '1';
+// Provides the current status of the wearable device from the database
+exports.getDeviceStatus = async (req, res) => {
+    const userId = req.userId || (req.user && req.user.id);
 
-    // We report battery, connection type, and internal checks
-    const status = {
-        deviceId: 'A243',
-        deviceName: 'ICECAP-Lite #A243',
-        connected: true,
-        batteryLevel: 75,
-        temperature: 'Normal',
-        firmwareVersion: '1.2.0',
-        lastSync: new Date(Date.now() - 2 * 60000).toISOString(), // Synced 2 minutes ago
-        impedance: 'Good' // Electrode contact quality is steady
-    };
+    if (!userId) {
+        return res.status(401).json({ error: 'User must be logged in' });
+    }
 
-    res.json(status);
+    try {
+        let device = await Device.findOne({ userId });
+
+        if (!device) {
+            // Return default "no device linked" state
+            return res.json({
+                connected: false,
+                message: 'No device linked to this account'
+            });
+        }
+
+        res.json({
+            deviceId: device.deviceId,
+            deviceName: device.deviceName,
+            connected: device.status === 'online',
+            batteryLevel: device.batteryLevel,
+            firmwareVersion: device.firmwareVersion,
+            lastSync: device.lastSync,
+            status: device.status
+        });
+    } catch (error) {
+        console.error('getDeviceStatus error:', error);
+        res.status(500).json({ error: 'Internal system error' });
+    }
 };
 
-// Orchestrates the wireless connection process to a new device
-exports.pairDevice = (req, res) => {
-    const { deviceId } = req.body;
+// Pairs a new device by saving it to the database
+exports.pairDevice = async (req, res) => {
+    const userId = req.userId || (req.user && req.user.id);
+    const { deviceId, deviceName } = req.body;
 
-    // Pairing takes a few seconds to verify the connection
-    setTimeout(() => {
+    if (!deviceId) {
+        return res.status(400).json({ error: 'Device ID is required' });
+    }
+
+    try {
+        // Find if user already has a device or if this device is paired to someone else
+        let device = await Device.findOne({ userId });
+
+        if (device) {
+            device.deviceId = deviceId;
+            device.deviceName = deviceName || device.deviceName;
+            device.status = 'online';
+            device.lastSync = new Date();
+            await device.save();
+        } else {
+            device = await Device.create({
+                userId,
+                deviceId,
+                deviceName: deviceName || 'ICECAP-Lite wearable',
+                status: 'online'
+            });
+        }
+
         res.json({
             message: 'Your device is now linked and ready to use',
-            device: {
-                deviceId: deviceId || 'A243',
-                connected: true
-            }
+            device
         });
-    }, 2000);
+    } catch (error) {
+        console.error('pairDevice error:', error);
+        res.status(500).json({ error: 'Failed to link device' });
+    }
 };
 
-// Gracefully ends the wireless connection
-exports.disconnectDevice = (req, res) => {
-    res.json({ message: 'Device disconnected successfully' });
+// Gracefully ends the wireless connection by updating status
+exports.disconnectDevice = async (req, res) => {
+    const userId = req.userId || (req.user && req.user.id);
+
+    try {
+        const device = await Device.findOne({ userId });
+        if (device) {
+            device.status = 'offline';
+            await device.save();
+        }
+        res.json({ message: 'Device disconnected successfully' });
+    } catch (error) {
+        res.status(500).json({ error: 'Disconnect failed' });
+    }
 };
