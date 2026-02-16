@@ -27,10 +27,10 @@ class TdcsController {
     }
 
     // Stop the currently running session
-    stopSession(req, res) {
-        const userId = req.user ? req.user.id : '1';
+    async stopSession(req, res) {
+        const userId = req.userId || (req.user && req.user.id) || '1';
         try {
-            const session = stimulationService.stopSession(userId);
+            const session = await stimulationService.stopSession(userId);
             res.json({ message: 'Session stopped', session });
         } catch (error) {
             res.status(400).json({ error: error.message });
