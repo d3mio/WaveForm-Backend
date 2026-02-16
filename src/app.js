@@ -10,12 +10,10 @@ app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use('/uploads', express.static('uploads'));
 
-// Routes are mounted directly below
-const authRoutes = require('./routes/auth');
-const meRoutes = require('./routes/me');
+// Routes
+const apiRoutes = require('./routes/index');
 
-app.use('/auth', authRoutes);
-app.use('/me', meRoutes);
+app.use('/api', apiRoutes); // All endpoints now under /api (e.g. /api/auth/login, /api/me/profile)
 
 // Default route
 app.get('/', (req, res) => {
