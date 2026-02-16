@@ -44,25 +44,56 @@ class StimulationService {
     }
 
     // Stops a session manually
-    stopSession(userId) {
+    async stopSession(userId) {
         if (!this.activeSession) {
             throw new Error('No active session found to stop');
         }
 
-        this.activeSession.status = 'stopped';
+        this.activeSession.status = 'interrupted';
         clearInterval(this.timer);
 
         const sessionData = { ...this.activeSession };
+
+        // Save to DB
+        try {
+            const TDCSSession = require('../../models/TDCSSession');
+            await TDCSSession.create({
+                userId: sessionData.userId,
+                mode: 'Flow', // Default mode if not specified
+                intensity: sessionData.currentmA,
+                duration: sessionData.durationMin,
+                status: 'interrupted',
+                startTime: new Date(sessionData.startTime)
+            });
+        } catch (e) {
+            console.error("Failed to save stopped session", e);
+        }
+
         this.activeSession = null;
         return sessionData;
     }
 
     // Automatically ends the session when the time is up
-    completeSession() {
+    async completeSession() {
         if (this.activeSession) {
             this.activeSession.status = 'completed';
             clearInterval(this.timer);
-            // In a full version, we would save the results to a database here
+
+            // Save results to database
+            try {
+                const TDCSSession = require('../../models/TDCSSession');
+                await TDCSSession.create({
+                    userId: this.activeSession.userId,
+                    mode: 'Flow',
+                    intensity: this.activeSession.currentmA,
+                    duration: this.activeSession.durationMin,
+                    status: 'completed',
+                    startTime: new Date(this.activeSession.startTime)
+                });
+            } catch (e) {
+                console.error("Failed to save completed session", e);
+            }
+
             this.activeSession = null;
         }
     }
