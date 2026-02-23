@@ -1,21 +1,23 @@
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
+const bodyParser = require('body-parser');
 
 const app = express();
 
 // Middleware
 app.use(cors());
-app.use(express.json());
-
-// Static Files
-app.use('/sounds', express.static(path.join(__dirname, '../public/sounds')));
+app.use(bodyParser.json());
+app.use(bodyParser.urlencoded({ extended: true }));
+app.use('/uploads', express.static('uploads'));
 
 // Routes
-app.use('/api/sounds', require('./routes/sound'));
+const apiRoutes = require('./routes/index');
 
+app.use('/api', apiRoutes); // All endpoints now under /api (e.g. /api/auth/login, /api/me/profile)
+
+// Default route
 app.get('/', (req, res) => {
-    res.send('API is running...');
+    res.send('ICECAP-Lite Backend is running!');
 });
 
 module.exports = app;

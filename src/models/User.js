@@ -1,57 +1,58 @@
-/**
- * Represents a user profile within the system.
- */
-class User {
-    constructor(id, email, password, name) {
-        this.id = id;
-        this.email = email;
-        this.password = password;
+const mongoose = require('mongoose');
 
-        // Split the full name into first and last categories
-        this.firstName = name.split(' ')[0] || '';
-        this.lastName = name.split(' ').slice(1).join(' ') || '';
-
-        // This is the name the app uses to address the user (e.g. 'Hello, Ash')
-        this.preferredName = null;
-
-        this.backupEmail = '';
-        this.language = 'English (US)';
-        this.avatar = null;
-
-        // Default app preferences and notification toggles
-        this.settings = {
-            notifications: {
-                deviceStatus: true,
-                moodCheck: true,
-                streaks: true,
-                community: true,
-                session: true
-            },
-            healthData: {
-                integration: true,
-                autoSync: true,
-                shareData: false,
-                dataUsage: true
-            },
-            preferences: {
-                darkMode: false,
-                pushNotifications: true,
-                emailUpdates: true,
-                hapticFeedback: true,
-                ads: false,
-                location: true,
-                socialVisibility: true
-            }
-        };
-
-        this.createdAt = new Date();
-        this.lastLogin = new Date();
+const userSchema = new mongoose.Schema({
+    fullName: {
+        type: String,
+        required: true,
+        trim: true
+    },
+    email: {
+        type: String,
+        required: true,
+        unique: true,
+        lowercase: true,
+        trim: true
+    },
+    passwordHash: {
+        type: String,
+        required: true
+    },
+    callingName: {
+        type: String,
+        default: null,
+        trim: true
+    },
+    backupEmail: {
+        type: String,
+        default: null,
+        lowercase: true,
+        trim: true
+    },
+    language: {
+        type: String,
+        default: 'English (US)',
+        trim: true
+    },
+    preferences: {
+        notificationsEnabled: {
+            type: Boolean,
+            default: true
+        },
+        sessionRemindersEnabled: {
+            type: Boolean,
+            default: true
+        },
+        healthDataSyncEnabled: {
+            type: Boolean,
+            default: true
+        }
+    },
+    profilePicture: {
+        type: String, // URL to the uploaded image
+        default: null
     }
+}, {
+    timestamps: true
+});
 
-    // Combines first and last name for display
-    getFullName() {
-        return `${this.firstName} ${this.lastName}`;
-    }
-}
-
-module.exports = User;
+module.exports = mongoose.model('User', userSchema);

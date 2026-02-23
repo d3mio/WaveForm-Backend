@@ -6,18 +6,19 @@ const userService = require('../services/userService');
 class UserController {
 
     // Retrieves the current user's profile details
-    getProfile(req, res) {
-        // We use a default user ID '1' if the session isn't fully established
-        const userId = req.user ? req.user.id : '1';
+    async getProfile(req, res) {
+        const userId = req.userId || (req.user && req.user.id) || '1';
 
         try {
-            const user = userService.getUser(userId);
+            const user = await userService.getUser(userId);
             if (!user) {
-                return res.status(404).json({ error: 'User profil not found' });
+                return res.status(404).json({ error: 'User profile not found' });
             }
 
             // Remove the password before sending the profile to the frontend
-            const { password, ...userProfile } = user;
+            const userProfile = user.toObject();
+            delete userProfile.passwordHash;
+
             res.json(userProfile);
         } catch (error) {
             console.error('getProfile error:', error);
@@ -26,13 +27,13 @@ class UserController {
     }
 
     // Updates profile details like name, email, or language
-    updateProfile(req, res) {
-        const userId = req.user ? req.user.id : '1';
-        const { firstName, lastName, preferredName, backupEmail, language } = req.body;
+    async updateProfile(req, res) {
+        const userId = req.userId || (req.user && req.user.id) || '1';
+        const { fullName, callingName, backupEmail, language } = req.body;
 
         try {
-            const updatedUser = userService.updateProfile(userId, {
-                firstName, lastName, preferredName, backupEmail, language
+            const updatedUser = await userService.updateProfile(userId, {
+                fullName, callingName, backupEmail, language
             });
 
             if (!updatedUser) {
@@ -46,40 +47,50 @@ class UserController {
     }
 
     // Saves changes to specific setting categories (e.g., Notifications or Health)
-    updateSettings(req, res) {
-        const userId = req.user ? req.user.id : '1';
-        const { section, settings } = req.body;
-
-        // Valid categories for settings updates
-        if (!['notifications', 'healthData', 'preferences'].includes(section)) {
-            return res.status(400).json({ error: 'Invalid settings category' });
-        }
+    async updatePreferences(req, res) {
+        const userId = req.userId || (req.user && req.user.id) || '1';
+        const { notificationsEnabled, sessionRemindersEnabled, healthDataSyncEnabled } = req.body;
 
         try {
-            const updatedUser = userService.updateSettings(userId, section, settings);
+            const updatedUser = await userService.updatePreferences(userId, {
+                notificationsEnabled, sessionRemindersEnabled, healthDataSyncEnabled
+            });
+
             if (!updatedUser) {
                 return res.status(404).json({ error: 'User not found' });
             }
-            res.json({ message: 'Global settings updated', settings: updatedUser.settings });
+            res.json({ message: 'Preferences updated', preferences: updatedUser.preferences });
         } catch (error) {
-            console.error('updateSettings error:', error);
+            console.error('updatePreferences error:', error);
             res.status(500).json({ error: 'Internal server error' });
         }
     }
 
     // Processes a new profile picture upload
-    uploadAvatar(req, res) {
+    async uploadAvatar(req, res) {
         if (!req.file) {
             return res.status(400).json({ error: 'No image was provided' });
         }
 
+        const userId = req.userId || (req.user && req.user.id) || '1';
+
         // Generate the web link for the uploaded photo
+        // Assuming server is serving 'uploads' static folder at root /uploads
         const avatarUrl = `/uploads/${req.file.filename}`;
 
-        res.json({
-            message: 'Profile photo uploaded',
-            avatarUrl: avatarUrl
-        });
+        try {
+            // Update user in DB
+            const updatedUser = await userService.updateProfilePicture(userId, avatarUrl);
+
+            res.json({
+                message: 'Profile photo uploaded successfully',
+                avatarUrl: avatarUrl,
+                user: updatedUser
+            });
+        } catch (error) {
+            console.error('uploadAvatar error:', error);
+            res.status(500).json({ error: 'Failed to update profile picture' });
+        }
     }
 }
 
