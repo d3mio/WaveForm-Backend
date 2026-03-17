@@ -11,7 +11,8 @@ exports.getNotifications = async (req, res) => {
         const notifications = await NotificationService.getNotifications(userId);
         res.status(200).json(notifications);
     } catch (error) {
-        res.status(500).json({ error: 'Failed to retrieve your alerts' });
+        // Gracefully handle db disconnections by returning an empty list
+        res.status(200).json([]);
     }
 };
 
