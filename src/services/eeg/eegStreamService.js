@@ -1,43 +1,197 @@
+const { SerialPort } = require('serialport');
+const { ReadlineParser } = require('@serialport/parser-readline');
+const config = require('./serialDeviceConfig');
+const dsp = require('../../utils/dsp');
+const pythonRunner = require('../../ml/inference/pythonRunner');
+
 /**
- * Simulates a continuous stream of brain wave (EEG) data for the monitor.
+ * Handles live EEG streaming from the USB-C IoT device.
+ *
+ * Realtime data  → streamed to the frontend every ~1 second (per FFT cycle)
+ * AI predictions → updated every 10 minutes from averaged band powers
  */
 class EegStreamService {
     constructor() {
-        // We track 8 different sensor locations on the head
-        this.channels = ['Fp1', 'Fp2', 'F7', 'F8', 'T3', 'T4', 'C3', 'C4'];
-        this.sampleRate = 250; // The device measures data 250 times every second
-    }
+        this.port      = null;
+        this.parser    = null;
+        this.isConnected = false;
 
-    // Creates a realistic fake sample of brain activity
-    generateSample() {
-        const timestamp = Date.now();
-        const rawData = {};
+        // Latest one-second DSP snapshot (bands + waveforms)
+        this.latestData = null;
 
-        // Generate raw values for each sensor (simulating electrical noise)
-        this.channels.forEach(channel => {
-            rawData[channel] = (Math.random() - 0.5) * 100;
-        });
-
-        // Calculate power levels for different mental states
-        const bands = {
-            delta: Math.random() * 0.5, // Deep sleep
-            theta: Math.random() * 0.5, // Drowsiness
-            alpha: Math.random() * 0.8, // Relaxed focus (usually high in calm states)
-            beta: Math.random() * 0.4,  // Active thinking
-            gamma: Math.random() * 0.2  // High-level processing
+        // Last AI prediction — only updates every 10 minutes
+        this.latestPrediction = {
+            stress_label:       'Calibrating...',
+            stress_color:       '#94A3B8',
+            depression_label:   'Calibrating...',
+            depression_color:   '#94A3B8',
+            emotion_label:      'Calibrating...',
+            emotion_color:      '#94A3B8',
+            stress_confidence:  0,
+            emotion_confidence: 0,
+            stressIndex:        0,
         };
 
-        return {
-            timestamp,
-            raw: rawData,
-            bands,
-            quality: 'good' // Confirming the sensor connection is solid
+        // Register the 10-minute callback on the DSP singleton
+        dsp.setAIWindowCallback((avgBands) => this.handleAIWindow(avgBands));
+
+        this.initSerialConnection();
+    }
+
+    // ── Triggered by DSP every ~10 minutes ──────────────────────────────────
+    async handleAIWindow(avgBands) {
+        console.log('[EEG Service] Running 10-min AI analysis...');
+        try {
+            const prediction = await pythonRunner.predict(avgBands);
+            if (prediction && !prediction.error) {
+                this.latestPrediction = {
+                    ...prediction,
+                    stressIndex: avgBands.stressIndex || this.latestPrediction.stressIndex,
+                    updatedAt:   Date.now(),
+                };
+                console.log(
+                    `[EEG Service] AI result → Stress: ${prediction.stress_label}, ` +
+                    `Emotion: ${prediction.emotion_label}, Depression: ${prediction.depression_label}`
+                );
+            }
+        } catch (err) {
+            console.error('[EEG Service] AI window prediction failed:', err.message);
+        }
+    }
+
+    // ── Serial connection ────────────────────────────────────────────────────
+    async initSerialConnection() {
+        try {
+            let path = config.PORT_PATH;
+
+            if (!path) {
+                const ports = await SerialPort.list();
+                const usbPort = ports.find(p =>
+                    p.path.includes('usb') || p.path.includes('SLAB') || p.path.includes('UART')
+                );
+                if (usbPort) {
+                    path = usbPort.path;
+                    console.log(`[EEG Service] Auto-detected USB device at ${path}`);
+                }
+            }
+
+            if (!path) {
+                console.log('[EEG Service] No USB device found. Using simulation mode.');
+                this.startSimulation();
+                return;
+            }
+
+            this.port  = new SerialPort({ path, baudRate: config.BAUD_RATE });
+            this.parser = this.port.pipe(new ReadlineParser({ delimiter: '\n' }));
+
+            this.port.on('open', () => {
+                console.log(`[EEG Service] connected to device on ${path} at ${config.BAUD_RATE} baud.`);
+                this.isConnected = true;
+            });
+
+            this.parser.on('data', (line) => this.handleIncomingData(line));
+
+            this.port.on('close', () => {
+                console.log('[EEG Service] Connection closed.');
+                this.isConnected = false;
+                setTimeout(() => this.initSerialConnection(), config.RECONNECT_INTERVAL);
+            });
+
+            this.port.on('error', (err) => {
+                console.log(`[EEG Service] Serial error: ${err.message}`);
+                this.isConnected = false;
+            });
+
+        } catch (err) {
+            console.error('[EEG Service] Failed to open serial port:', err.message);
+            setTimeout(() => this.initSerialConnection(), config.RECONNECT_INTERVAL);
+        }
+    }
+
+    // ── Simulation fallback (when no USB device) ─────────────────────────────
+    startSimulation() {
+        // Push fake ADC values at 250 Hz so the DSP pipeline still fires
+        const SIM_HZ = 250;
+        let t = 0;
+        const dt = 1 / SIM_HZ;
+
+        this.simInterval = setInterval(() => {
+            // Mix of EEG-like frequencies
+            const val = 12000 +
+                600  * Math.sin(2 * Math.PI * 2  * t) +  // delta 2 Hz
+                300  * Math.sin(2 * Math.PI * 6  * t) +  // theta 6 Hz
+                500  * Math.sin(2 * Math.PI * 10 * t) +  // alpha 10 Hz
+                200  * Math.sin(2 * Math.PI * 20 * t) +  // beta  20 Hz
+                80   * Math.sin(2 * Math.PI * 38 * t) +  // gamma 38 Hz
+                50   * (Math.random() - 0.5);             // noise
+
+            t += dt;
+            dsp.pushRawValue(val);
+            this.buildLatestSnapshot(val);
+        }, 1000 / SIM_HZ);
+
+        console.log('[EEG Service] Simulation mode started at 250 Hz.');
+    }
+
+    // ── Handle a single incoming line from the serial port ───────────────────
+    handleIncomingData(line) {
+        const rawStr = line.trim();
+        if (!rawStr || rawStr.includes('RATE') || rawStr.includes('WAVEFORM') ||
+            rawStr.includes('ADC') || rawStr.includes('FS')) return;
+
+        const val = parseFloat(rawStr);
+        if (isNaN(val)) return;
+
+        const bufferComplete = dsp.pushRawValue(val);
+        if (bufferComplete) {
+            this.buildLatestSnapshot(val);
+        }
+    }
+
+    // ── Build the snapshot served to the frontend ─────────────────────────────
+    buildLatestSnapshot(val) {
+        const bands         = dsp.getLatestBands();
+        const bandWaveforms = dsp.getBandWaveforms();
+        const aiProgress    = dsp.getAIProgress();
+
+        this.latestData = {
+            timestamp:   Date.now(),
+            raw:         { value: val },
+            bands: {
+                delta: bands.delta,
+                theta: bands.theta,
+                alpha: bands.alpha,
+                beta:  bands.beta,
+                gamma: bands.gamma,
+            },
+            bandWaveforms,           // Per-band filtered traces for multiband chart
+            stressIndex:   bands.stressIndex,
+            quality:       'good',
+            // Merge the cached 10-min AI prediction (doesn't change every second)
+            ...this.latestPrediction,
+            // Progress through the current 10-min window (0-99%)
+            aiProgress,
+            aiWindowSeconds: 600,
         };
     }
 
-    // Provides the latest brain wave data pulse
+    // ── Public API for the /eeg/stream route ─────────────────────────────────
     getStreamData() {
-        return this.generateSample();
+        if (this.latestData) return this.latestData;
+        // Nothing received yet – return safe defaults
+        return {
+            timestamp:    Date.now(),
+            raw:          { value: 0 },
+            bands:        { delta: 0, theta: 0, alpha: 0, beta: 0, gamma: 0 },
+            bandWaveforms: {
+                delta: [], theta: [], alpha: [], beta: [], gamma: []
+            },
+            stressIndex:  0,
+            quality:      'calibrating',
+            ...this.latestPrediction,
+            aiProgress:   0,
+            aiWindowSeconds: 600,
+        };
     }
 }
 
