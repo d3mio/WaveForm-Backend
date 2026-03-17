@@ -37,10 +37,10 @@ class DSP {
             gamma: Array(this.HISTORY_LEN).fill(0),
         };
 
-        // ── 10-minute AI accumulator ────────────────────────────────────────
+        // ── 5-minute AI accumulator ─────────────────────────────────────────
         // Every FFT cycle (~1 s) we push the current band powers here.
-        // After 600 cycles (≈10 min) we average and fire onWindowComplete.
-        this.AI_WINDOW_CYCLES  = 600;
+        // After 300 cycles (≈5 min) we average and fire onWindowComplete.
+        this.AI_WINDOW_CYCLES  = 300;
         this.aiAccumulator     = [];
         this.onWindowComplete  = null;
         this.lastAIPrediction  = null;

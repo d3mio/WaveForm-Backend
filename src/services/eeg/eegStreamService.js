@@ -38,9 +38,9 @@ class EegStreamService {
         this.initSerialConnection();
     }
 
-    // ── Triggered by DSP every ~10 minutes ──────────────────────────────────
+    // ── Triggered by DSP every ~5 minutes ───────────────────────────────────
     async handleAIWindow(avgBands) {
-        console.log('[EEG Service] Running 10-min AI analysis...');
+        console.log('[EEG Service] Running 5-min AI analysis...');
         try {
             const prediction = await pythonRunner.predict(avgBands);
             if (prediction && !prediction.error) {
@@ -49,6 +49,10 @@ class EegStreamService {
                     stressIndex: avgBands.stressIndex || this.latestPrediction.stressIndex,
                     updatedAt:   Date.now(),
                 };
+                // Save to session store for history / alerts / weekly trend
+                const sessionStore = require('../../utils/sessionStore');
+                sessionStore.addSession({ bands: avgBands, prediction, durationMin: 5 });
+
                 console.log(
                     `[EEG Service] AI result → Stress: ${prediction.stress_label}, ` +
                     `Emotion: ${prediction.emotion_label}, Depression: ${prediction.depression_label}`
@@ -76,7 +80,21 @@ class EegStreamService {
             }
 
             if (!path) {
-                console.log('[EEG Service] No USB device found. Using simulation mode.');
+                // No USB — try Bluetooth before falling back to simulation
+                console.log('[EEG Service] No USB device found. Trying Bluetooth fallback...');
+                try {
+                    const btStreamService = require('./btStreamService');
+                    const btPath = await btStreamService.autoConnect();
+                    if (btPath) {
+                        console.log(`[EEG Service] Bluetooth fallback active on ${btPath}`);
+                        this.isConnected = true;
+                        this.port = btStreamService.port; // reference for diagnostics
+                        return; // BT service feeds same DSP — no simulation needed
+                    }
+                } catch (btErr) {
+                    console.warn('[EEG Service] BT fallback failed:', btErr.message);
+                }
+                console.log('[EEG Service] No USB or BT device found. Using simulation mode.');
                 this.startSimulation();
                 return;
             }
