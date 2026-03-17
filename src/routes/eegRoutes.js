@@ -1,9 +1,6 @@
 const router = require('express').Router();
 const eegController = require('../controllers/eegController');
-
-/**
- * Routes for the Brain Wave (EEG) Monitoring system.
- */
+const sessionStore  = require('../utils/sessionStore');
 
 // Provides real-time streaming data of brain activity
 router.get('/stream', eegController.getRealTimeData);
@@ -14,10 +11,32 @@ router.get('/history', eegController.getSessionHistory);
 // Signal quality diagnostics for the connected device
 router.get('/diagnostics', eegController.getDiagnostics);
 
-// Lists all available serial port devices on the host machine
+// Lists all available USB serial EEG devices
 router.get('/devices', eegController.listDevices);
 
-// Connect to a specific device by port path
+// Connect to a specific USB device by port path
 router.post('/connect', eegController.connectDevice);
+
+// Lists paired Bluetooth EEG devices (macOS SPP virtual ports)
+router.get('/bt/devices', eegController.listBTDevices);
+
+// Connect to a paired BT port (e.g. /dev/tty.WaveForm-EEG-SPPDev)
+router.post('/bt/connect', eegController.connectBT);
+
+// Disconnect BT
+router.post('/bt/disconnect', eegController.disconnectBT);
+
+// ── Session history, alerts, weekly trend (real 5-min AI data) ──────────────
+router.get('/session/history', (req, res) => {
+    res.json({ sessions: sessionStore.getRecent(50) });
+});
+
+router.get('/session/alerts', (req, res) => {
+    res.json({ alerts: sessionStore.getAlerts() });
+});
+
+router.get('/session/weekly', (req, res) => {
+    res.json({ trend: sessionStore.getWeeklyTrend() });
+});
 
 module.exports = router;

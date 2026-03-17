@@ -1,4 +1,5 @@
 const eegStreamService = require('../services/eeg/eegStreamService');
+const btStreamService  = require('../services/eeg/btStreamService');
 const { SerialPort } = require('serialport');
 const dsp = require('../utils/dsp');
 
@@ -135,6 +136,34 @@ class EegController {
         } catch (err) {
             res.status(500).json({ error: 'Failed to connect: ' + err.message });
         }
+    }
+
+    // ── BT: list paired BT EEG ports ─────────────────────────────────────────
+    async listBTDevices(req, res) {
+        try {
+            const ports = await btStreamService.listBTPorts();
+            res.json({ devices: ports, count: ports.length });
+        } catch (err) {
+            res.status(500).json({ error: err.message });
+        }
+    }
+
+    // ── BT: connect to a specific BT port ────────────────────────────────────
+    async connectBT(req, res) {
+        const { portPath } = req.body;
+        if (!portPath) return res.status(400).json({ error: 'portPath required' });
+        try {
+            await btStreamService.connect(portPath);
+            res.json({ success: true, message: `BT connected to ${portPath}` });
+        } catch (err) {
+            res.status(500).json({ error: err.message });
+        }
+    }
+
+    // ── BT: disconnect ────────────────────────────────────────────────────────
+    disconnectBT(req, res) {
+        btStreamService.disconnect();
+        res.json({ success: true });
     }
 }
 
