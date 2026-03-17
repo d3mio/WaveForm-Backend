@@ -40,12 +40,27 @@ class DSP {
         // ── 10-minute AI accumulator ────────────────────────────────────────
         // Every FFT cycle (~1 s) we push the current band powers here.
         // After 600 cycles (≈10 min) we average and fire onWindowComplete.
-        this.AI_WINDOW_CYCLES  = 600;            // 600 × 1 s ≈ 10 min
-        this.aiAccumulator     = [];             // [{delta,theta,alpha,beta,gamma}]
-        this.onWindowComplete  = null;           // external callback set by caller
-        this.lastAIPrediction  = null;           // most recent ML result cache
+        this.AI_WINDOW_CYCLES  = 600;
+        this.aiAccumulator     = [];
+        this.onWindowComplete  = null;
+        this.lastAIPrediction  = null;
         this.aiWindowStart     = Date.now();
-        this.aiSecondsElapsed  = 0;             // how many seconds into current window
+        this.aiSecondsElapsed  = 0;
+
+        // ── Real measured sample rate tracking ──────────────────────────────
+        // Count samples received in the current 1-second window, then latch
+        // the result each second for accurate Hz measurement.
+        this.totalSamplesReceived  = 0;   // absolute count since startup
+        this.samplesThisSecond     = 0;   // counter for current 1-s window
+        this.measuredSampleRate    = 0;   // latched Hz value, updated each second
+        this.fftCyclesCompleted    = 0;   // how many FFT windows fired
+        this.snrDb                 = 0;   // measured Signal-to-Noise ratio (dB)
+
+        // Tick the rate counter every 1000 ms
+        this._rateTimer = setInterval(() => {
+            this.measuredSampleRate = this.samplesThisSecond;
+            this.samplesThisSecond  = 0;
+        }, 1000);
     }
 
     // ── Public: register callback for the 10-min window ──────────────────────
@@ -57,10 +72,14 @@ class DSP {
     pushRawValue(val) {
         if (typeof val !== 'number' || isNaN(val)) return false;
 
+        this.totalSamplesReceived++;
+        this.samplesThisSecond++;
+
         this.buffer.push(val);
 
         if (this.buffer.length >= this.bufferSize) {
             this.computeFFT();
+            this.fftCyclesCompleted++;
             // 50% overlap for smooth updates
             this.buffer = this.buffer.slice(this.bufferSize / 2);
             return true;
@@ -96,6 +115,19 @@ class DSP {
             // 5. Band powers
             const bands = this.extractBands(frequencies, magnitudes);
             this.latestBands = bands;
+
+            // 5b. Compute real SNR in dB:
+            //     Signal = EEG-relevant power (0.5–45 Hz)
+            //     Noise  = High-freq power (45 Hz → Nyquist)
+            let signalPwr = 0, noisePwr = 0;
+            for (let i = 0; i < frequencies.length; i++) {
+                const pwr = magnitudes[i] * magnitudes[i];
+                if (frequencies[i] >= 0.5 && frequencies[i] < 45) signalPwr += pwr;
+                else if (frequencies[i] >= 45) noisePwr += pwr;
+            }
+            if (noisePwr > 0 && signalPwr > 0) {
+                this.snrDb = parseFloat((10 * Math.log10(signalPwr / noisePwr)).toFixed(1));
+            }
 
             // 6. Per-band time-domain waveforms (frequency-domain synthesis)
             this.buildBandWaveforms(frequencies, magnitudes, phasors);

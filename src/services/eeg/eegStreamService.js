@@ -108,6 +108,27 @@ class EegStreamService {
         }
     }
 
+    // ── Public: switch to a user-selected serial port ────────────────────────
+    async connectToPort(portPath) {
+        // Close the existing port if open
+        if (this.port && this.port.isOpen) {
+            await new Promise((resolve) => this.port.close(resolve));
+        }
+        if (this.simInterval) {
+            clearInterval(this.simInterval);
+            this.simInterval = null;
+        }
+        this.isConnected = false;
+        this.latestData  = null;
+
+        // Force-set the path and reconnect
+        const config = require('./serialDeviceConfig');
+        const savedPath = config.PORT_PATH;
+        config.PORT_PATH = portPath;
+        await this.initSerialConnection();
+        config.PORT_PATH = savedPath;
+    }
+
     // ── Simulation fallback (when no USB device) ─────────────────────────────
     startSimulation() {
         // Push fake ADC values at 250 Hz so the DSP pipeline still fires
