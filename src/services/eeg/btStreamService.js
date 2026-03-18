@@ -18,7 +18,7 @@ const fs                 = require('fs');
 
 const BT_PORT_PATTERNS = ['WaveForm-EEG', 'waveform-eeg', 'waveform'];
 const BAUD_RATE        = 115200;
-const KEEP_ALIVE_MS    = 5000;   // send '\n' every 5 s to keep macOS from dropping
+const KEEP_ALIVE_MS    = 2000;   // Increased frequency (2s) to keep macOS SPP active
 const MIN_RETRY_MS     = 1000;   // first retry after 1 s
 const MAX_RETRY_MS     = 30000;  // cap back-off at 30 s
 
@@ -103,6 +103,18 @@ class BTStreamService {
                 console.log(`[BT Stream] Connected via Bluetooth: ${portPath}`);
                 this.isConnected = true;
                 this._retryDelay = MIN_RETRY_MS; // reset back-off on success
+                
+                // Assert DTR to ensure virtual port stays active
+                port.set({ dtr: true }, (err) => {
+                    if (err) console.warn('[BT Stream] Failed to set DTR:', err.message);
+                });
+
+                // Send a START command immediately. 
+                // Many ESP32 SPP firmwares stop sending if no consumer acknowledges or writes.
+                port.write('START\n', (err) => {
+                    if (err) console.warn('[BT Stream] Failed to send START command:', err.message);
+                });
+
                 this._startKeepAlive(port);
                 resolve();
             });
