@@ -17,49 +17,61 @@ class PythonRunner {
 
         try {
             this.pythonProcess = spawn(pythonExecutable, [scriptPath]);
-            console.log('[ML Bridge] Spawning Python inference process...');
-
-            this.pythonProcess.stdout.on('data', (data) => {
-                const lines = data.toString().split('\n').filter(l => l.trim() !== '');
-                
-                for (const line of lines) {
-                    try {
-                        const parsed = JSON.parse(line);
-                        
-                        if (parsed.status === 'ready') {
-                            console.log('[ML Bridge] Python Engine is loaded and ready.');
-                            this.isReady = true;
-                            continue;
-                        }
-
-                        if (parsed.error) {
-                            console.error('[ML Bridge] Python Error:', parsed.error);
-                            this.resolveNextCallback(null);
-                            continue;
-                        }
-
-                        // Resolve the oldest pending callback with the prediction result
-                        this.resolveNextCallback(parsed);
-
-                    } catch (e) {
-                        console.error('[ML Bridge] Failed to parse python stdout:', line);
-                        this.resolveNextCallback(null);
-                    }
-                }
-            });
-
-            this.pythonProcess.stderr.on('data', (data) => {
-                console.warn('[ML Bridge] Python stderr:', data.toString());
-            });
-
-            this.pythonProcess.on('close', (code) => {
-                console.log(`[ML Bridge] Python process exited with code ${code}. Restarting in 5s...`);
+            
+            // Handle process start errors (e.g., Python not found)
+            this.pythonProcess.on('error', (err) => {
+                console.warn('[ML Bridge] Could not start Python process. Using fallback mode. Error:', err.message);
                 this.isReady = false;
-                setTimeout(() => this.init(), 5000);
+                this.pythonProcess = null;
             });
+
+            if (this.pythonProcess) {
+                console.log('[ML Bridge] Spawning Python inference process...');
+
+                this.pythonProcess.stdout.on('data', (data) => {
+                    const lines = data.toString().split('\n').filter(l => l.trim() !== '');
+                    
+                    for (const line of lines) {
+                        try {
+                            const parsed = JSON.parse(line);
+                            
+                            if (parsed.status === 'ready') {
+                                console.log('[ML Bridge] Python Engine is loaded and ready.');
+                                this.isReady = true;
+                                continue;
+                            }
+
+                            if (parsed.error) {
+                                console.error('[ML Bridge] Python Error:', parsed.error);
+                                this.resolveNextCallback(null);
+                                continue;
+                            }
+
+                            // Resolve the oldest pending callback with the prediction result
+                            this.resolveNextCallback(parsed);
+
+                        } catch (e) {
+                            console.error('[ML Bridge] Failed to parse python stdout:', line);
+                            this.resolveNextCallback(null);
+                        }
+                    }
+                });
+
+                this.pythonProcess.stderr.on('data', (data) => {
+                    console.warn('[ML Bridge] Python stderr:', data.toString());
+                });
+
+                this.pythonProcess.on('close', (code) => {
+                    console.log(`[ML Bridge] Python process exited with code ${code}. Restarting in 10s...`);
+                    this.isReady = false;
+                    setTimeout(() => this.init(), 10000);
+                });
+            }
 
         } catch (error) {
             console.error('[ML Bridge] Failed to spawn python process:', error);
+            this.isReady = false;
+            this.pythonProcess = null;
         }
     }
 
