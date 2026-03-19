@@ -11,14 +11,22 @@ class PythonRunner {
     }
 
     init() {
-        // Path to the virtualenv python executable in the Waveform master project
+        const fs = require('fs');
         const pythonExecutable = path.resolve(__dirname, '../../../../../../Waveform-1.0/.venv/bin/python');
         const scriptPath = path.join(__dirname, 'ml_bridge.py');
+        const pythonExists = fs.existsSync(pythonExecutable);
+
+        if (!pythonExists) {
+            console.warn(`[ML Bridge] Python interpreter NOT found at ${pythonExecutable}. Running in permanent fallback mode.`);
+            this.isReady = false;
+            this.pythonProcess = null;
+            return;
+        }
 
         try {
             this.pythonProcess = spawn(pythonExecutable, [scriptPath]);
             
-            // Handle process start errors (e.g., Python not found)
+            // Handle process start errors (e.g., Python not found even if file exists)
             this.pythonProcess.on('error', (err) => {
                 console.warn('[ML Bridge] Could not start Python process. Using fallback mode. Error:', err.message);
                 this.isReady = false;
@@ -62,9 +70,14 @@ class PythonRunner {
                 });
 
                 this.pythonProcess.on('close', (code) => {
-                    console.log(`[ML Bridge] Python process exited with code ${code}. Restarting in 10s...`);
-                    this.isReady = false;
-                    setTimeout(() => this.init(), 10000);
+                    if (code !== 0 && code !== null) {
+                        console.log(`[ML Bridge] Python process exited with code ${code}. Attempting restart in 30s...`);
+                        this.isReady = false;
+                        setTimeout(() => this.init(), 30000);
+                    } else {
+                        console.log('[ML Bridge] Python process closed normally.');
+                        this.isReady = false;
+                    }
                 });
             }
 
