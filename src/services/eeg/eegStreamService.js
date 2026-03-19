@@ -15,6 +15,7 @@ class EegStreamService {
         this.port      = null;
         this.parser    = null;
         this.isConnected = false;
+        this._reconnectTimer = null;
 
         // Latest one-second DSP snapshot (bands + waveforms)
         this.latestData = null;
@@ -99,31 +100,56 @@ class EegStreamService {
                 return;
             }
 
-            this.port  = new SerialPort({ path, baudRate: config.BAUD_RATE });
-            this.parser = this.port.pipe(new ReadlineParser({ delimiter: '\n' }));
+            // USB Control: Explicitly set DTR and RTS to true.
+            // Many ESP32 boards (CP210x/CH340) hold the chip in reset or 
+            // refuse to send data unless DTR is asserted by the host. 
+            // Arduino IDE does this automatically; we must do it manually here.
+            this.port = new SerialPort({ 
+                path, 
+                baudRate: config.BAUD_RATE,
+                autoOpen: false 
+            });
 
-            this.port.on('open', () => {
+            this.port.open((err) => {
+                if (err) {
+                    console.error('[EEG Service] Port open error:', err.message);
+                    this._scheduleReconnect();
+                    return;
+                }
+                
+                // Assert DTR and RTS to start data flow
+                this.port.set({ dtr: true, rts: true }, (err) => {
+                    if (err) console.warn('[EEG Service] Failed to set DTR/RTS:', err.message);
+                });
+
                 console.log(`[EEG Service] connected to device on ${path} at ${config.BAUD_RATE} baud.`);
                 this.isConnected = true;
             });
 
+            this.parser = this.port.pipe(new ReadlineParser({ delimiter: '\n' }));
             this.parser.on('data', (line) => this.handleIncomingData(line));
 
             this.port.on('close', () => {
                 console.log('[EEG Service] Connection closed.');
                 this.isConnected = false;
-                setTimeout(() => this.initSerialConnection(), config.RECONNECT_INTERVAL);
+                this._scheduleReconnect();
             });
 
             this.port.on('error', (err) => {
                 console.log(`[EEG Service] Serial error: ${err.message}`);
                 this.isConnected = false;
+                this._scheduleReconnect();
             });
 
         } catch (err) {
-            console.error('[EEG Service] Failed to open serial port:', err.message);
-            setTimeout(() => this.initSerialConnection(), config.RECONNECT_INTERVAL);
+            console.error('[EEG Service] Failed to init serial:', err.message);
+            this._scheduleReconnect();
         }
+    }
+
+    _scheduleReconnect() {
+        if (this._reconnectTimer) clearTimeout(this._reconnectTimer);
+        this._reconnectTimer = setTimeout(() => this.initSerialConnection(), config.RECONNECT_INTERVAL);
     }
 
     // ── Public: switch to a user-selected serial port ────────────────────────
