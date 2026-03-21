@@ -85,3 +85,53 @@ exports.getGameHighScore = async (req, res) => {
         res.status(500).json({ message: 'Server error retrieving high score' });
     }
 };
+
+exports.getLeaderboard = async (req, res) => {
+    try {
+        const { gameName } = req.params;
+
+        // Get top 10 scores for this game
+        const topScores = await GameScore.find({ gameName })
+            .sort({ score: -1 })
+            .limit(10)
+            .populate('userId', 'fullName profilePicture');
+
+        res.status(200).json({
+            message: 'Leaderboard retrieved successfully',
+            data: topScores
+        });
+    } catch (error) {
+        console.error('Get Leaderboard Error:', error);
+        res.status(500).json({ message: 'Server error retrieving leaderboard' });
+    }
+};
+
+exports.getUserGameSummary = async (req, res) => {
+    try {
+        const userId = req.user.id;
+
+        const scores = await GameScore.find({ userId });
+        
+        const summary = {
+            totalGamesPlayed: scores.length,
+            totalExperience: scores.reduce((sum, s) => sum + (s.experience || 0), 0),
+            totalScore: scores.reduce((sum, s) => sum + (s.score || 0), 0),
+            averageLevel: scores.length > 0 
+                ? Math.round(scores.reduce((sum, s) => sum + (s.level || 1), 0) / scores.length) 
+                : 1,
+            gameBreakdown: scores.map(s => ({
+                gameName: s.gameName,
+                level: s.level,
+                score: s.score
+            }))
+        };
+
+        res.status(200).json({
+            message: 'Game summary retrieved successfully',
+            data: summary
+        });
+    } catch (error) {
+        console.error('Get Game Summary Error:', error);
+        res.status(500).json({ message: 'Server error retrieving game summary' });
+    }
+};
