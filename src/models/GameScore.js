@@ -16,6 +16,14 @@ const gameScoreSchema = new mongoose.Schema({
     required: true,
     default: 0
   },
+  level: {
+    type: Number,
+    default: 1
+  },
+  experience: {
+    type: Number,
+    default: 0
+  },
   metadata: {
     type: Object,
     default: {}

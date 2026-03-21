@@ -2,29 +2,40 @@ const GameScore = require('../models/GameScore');
 
 exports.updateScore = async (req, res) => {
     try {
-        const { gameName, score, metadata } = req.body;
+        const { gameName, score, level, experience, metadata } = req.body;
         const userId = req.user.id;
 
-        if (!gameName || score === undefined) {
-            return res.status(400).json({ message: 'Game name and score are required' });
+        if (!gameName) {
+            return res.status(400).json({ message: 'Game name is required' });
         }
 
         // Find existing score or create new one
         let gameScore = await GameScore.findOne({ userId, gameName });
 
         if (gameScore) {
-            // Only update if the new score is higher (High Score logic)
-            if (score > gameScore.score) {
+            // Update fields if provided and higher/new
+            if (score !== undefined && score > gameScore.score) {
                 gameScore.score = score;
-                gameScore.metadata = { ...gameScore.metadata, ...metadata };
-                await gameScore.save();
             }
+            if (level !== undefined && level > gameScore.level) {
+                gameScore.level = level;
+            }
+            if (experience !== undefined && experience > gameScore.experience) {
+                gameScore.experience = experience;
+            }
+            
+            if (metadata) {
+                gameScore.metadata = { ...gameScore.metadata, ...metadata };
+            }
+            await gameScore.save();
         } else {
             gameScore = new GameScore({
                 userId,
                 gameName,
-                score,
-                metadata
+                score: score || 0,
+                level: level || 1,
+                experience: experience || 0,
+                metadata: metadata || {}
             });
             await gameScore.save();
         }
