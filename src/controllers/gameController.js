@@ -1,4 +1,5 @@
 const GameScore = require('../models/GameScore');
+const GameSession = require('../models/GameSession');
 
 exports.updateScore = async (req, res) => {
     try {
@@ -133,5 +134,64 @@ exports.getUserGameSummary = async (req, res) => {
     } catch (error) {
         console.error('Get Game Summary Error:', error);
         res.status(500).json({ message: 'Server error retrieving game summary' });
+    }
+};
+
+exports.startSession = async (req, res) => {
+    try {
+        const { gameName, metadata } = req.body;
+        const userId = req.user.id;
+
+        const session = new GameSession({
+            userId,
+            gameName,
+            startTime: new Date(),
+            status: 'active',
+            metadata: metadata || {}
+        });
+
+        await session.save();
+
+        res.status(201).json({
+            message: 'Game session started',
+            data: session
+        });
+    } catch (error) {
+        console.error('Start Session Error:', error);
+        res.status(500).json({ message: 'Server error starting session' });
+    }
+};
+
+exports.endSession = async (req, res) => {
+    try {
+        const { sessionId, score, level, xpGained, status, metadata } = req.body;
+        const userId = req.user.id;
+
+        const session = await GameSession.findOne({ _id: sessionId, userId });
+
+        if (!session) {
+            return res.status(404).json({ message: 'Session not found' });
+        }
+
+        session.endTime = new Date();
+        session.duration = Math.floor((session.endTime - session.startTime) / 1000); // duration in seconds
+        session.score = score || session.score;
+        session.level = level || session.level;
+        session.xpGained = xpGained || 0;
+        session.status = status || 'completed';
+        
+        if (metadata) {
+            session.metadata = { ...session.metadata, ...metadata };
+        }
+
+        await session.save();
+
+        res.status(200).json({
+            message: 'Game session ended',
+            data: session
+        });
+    } catch (error) {
+        console.error('End Session Error:', error);
+        res.status(500).json({ message: 'Server error ending session' });
     }
 };
