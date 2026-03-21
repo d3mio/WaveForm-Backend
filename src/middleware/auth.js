@@ -3,9 +3,11 @@ const jwt = require('jsonwebtoken');
 const authMiddleware = (req, res, next) => {
     // Get token from header
     const authHeader = req.header('Authorization');
+    console.log(`[Auth Middleware] Authorization Header: ${authHeader ? 'Present' : 'Missing'}`);
 
     // Check if token exists
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        console.log('[Auth Middleware] No Bearer token found');
         return res.status(401).json({ message: 'No token, authorization denied' });
     }
 
