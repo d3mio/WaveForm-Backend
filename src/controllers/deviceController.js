@@ -43,6 +43,10 @@ exports.pairDevice = async (req, res) => {
     const userId = req.userId || (req.user && req.user.id);
     const { deviceId, deviceName } = req.body;
 
+    if (!userId) {
+        return res.status(401).json({ error: 'User certification required for pairing' });
+    }
+
     if (!deviceId) {
         return res.status(400).json({ error: 'Device ID is required' });
     }
@@ -77,7 +81,10 @@ exports.pairDevice = async (req, res) => {
         });
     } catch (error) {
         console.error('pairDevice error:', error);
-        res.status(500).json({ error: 'Failed to link device' });
+        res.status(500).json({ 
+            error: 'Failed to link device', 
+            details: process.env.NODE_ENV === 'development' ? error.message : undefined 
+        });
     }
 };
 

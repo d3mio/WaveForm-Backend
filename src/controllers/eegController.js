@@ -115,7 +115,7 @@ class EegController {
                         (p.manufacturer || '').toLowerCase().includes('ftdi')
                     ),
                 }))
-                .sort((a, b) => b.isLikelyDevice - a.isLikelyDevice);
+                .filter(p => p.isLikelyDevice);
 
             res.json({ devices: mapped, count: mapped.length });
         } catch (err) {
