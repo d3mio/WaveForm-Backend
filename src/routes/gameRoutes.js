@@ -21,4 +21,14 @@ router.get('/scores', gameController.getScores);
 // @access  Private
 router.get('/score/:gameName', gameController.getGameHighScore);
 
+// @route   GET /games/leaderboard/:gameName
+// @desc    Get top 10 scores for a specific game
+// @access  Private
+router.get('/leaderboard/:gameName', gameController.getLeaderboard);
+
+// @route   GET /games/summary
+// @desc    Get aggregate stats for current user
+// @access  Private
+router.get('/summary', gameController.getUserGameSummary);
+
 module.exports = router;
