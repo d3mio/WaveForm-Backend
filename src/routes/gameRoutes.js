@@ -31,4 +31,14 @@ router.get('/leaderboard/:gameName', gameController.getLeaderboard);
 // @access  Private
 router.get('/summary', gameController.getUserGameSummary);
 
+// @route   POST /games/session/start
+// @desc    Start a new game session
+// @access  Private
+router.post('/session/start', gameController.startSession);
+
+// @route   POST /games/session/end
+// @desc    End an active game session
+// @access  Private
+router.post('/session/end', gameController.endSession);
+
 module.exports = router;
