@@ -81,7 +81,7 @@ class EegStreamService {
             }
 
             if (!path) {
-                // No USB — try Bluetooth before falling back to simulation
+                // No USB found — try Bluetooth before falling back to simulation
                 console.log('[EEG Service] No USB device found. Trying Bluetooth fallback...');
                 try {
                     const btStreamService = require('./btStreamService');
@@ -90,20 +90,30 @@ class EegStreamService {
                         console.log(`[EEG Service] Bluetooth fallback active on ${btPath}`);
                         this.isConnected = true;
                         this.port = btStreamService.port; // reference for diagnostics
-                        return; // BT service feeds same DSP — no simulation needed
+                        return; // BT service feeds same DSP — don't need simulation but won't loop here
                     }
                 } catch (btErr) {
                     console.warn('[EEG Service] BT fallback failed:', btErr.message);
                 }
-                console.log('[EEG Service] No USB or BT device found. Using simulation mode.');
-                this.startSimulation();
+
+                // Still no devices? Continue in simulation but keep looking
+                if (!this.simInterval) {
+                   console.log('[EEG Service] No devices found. Starting simulation mode...');
+                   this.startSimulation();
+                }
+                this._scheduleReconnect();
                 return;
             }
 
-            // USB Control: Explicitly set DTR and RTS to true.
-            // Many ESP32 boards (CP210x/CH340) hold the chip in reset or 
-            // refuse to send data unless DTR is asserted by the host. 
-            // Arduino IDE does this automatically; we must do it manually here.
+            // Prefer /dev/cu.* over /dev/tty.* on macOS for dial-out
+            if (path.includes('/dev/tty.') && !config.PORT_PATH) {
+                const cuPath = path.replace('/dev/tty.', '/dev/cu.');
+                const ports = await SerialPort.list();
+                if (ports.find(p => p.path === cuPath)) {
+                    path = cuPath;
+                }
+            }
+
             this.port = new SerialPort({ 
                 path, 
                 baudRate: config.BAUD_RATE,
@@ -124,6 +134,13 @@ class EegStreamService {
 
                 console.log(`[EEG Service] connected to device on ${path} at ${config.BAUD_RATE} baud.`);
                 this.isConnected = true;
+                
+                // Stop simulation if it was running
+                if (this.simInterval) {
+                    clearInterval(this.simInterval);
+                    this.simInterval = null;
+                    console.log('[EEG Service] Simulation stopped. switching to real hardware.');
+                }
             });
 
             this.parser = this.port.pipe(new ReadlineParser({ delimiter: '\n' }));
@@ -175,6 +192,12 @@ class EegStreamService {
 
     // ── Simulation fallback (when no USB device) ─────────────────────────────
     startSimulation() {
+        // Clear any existing simulation to prevent memory leaks if re-initialized
+        if (this.simInterval) {
+            clearInterval(this.simInterval);
+            this.simInterval = null;
+        }
+
         // Push fake ADC values at 250 Hz so the DSP pipeline still fires
         const SIM_HZ = 250;
         let t = 0;
