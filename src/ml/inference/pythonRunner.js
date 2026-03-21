@@ -12,7 +12,7 @@ class PythonRunner {
 
     init() {
         // Path to the virtualenv python executable in the Waveform master project
-        const pythonExecutable = path.resolve(__dirname, '../../../../../../Waveform-1.0/.venv/bin/python');
+        const pythonExecutable = path.resolve(__dirname, '../../../../Waveform-1.0/.venv/bin/python');
         const scriptPath = path.join(__dirname, 'ml_bridge.py');
 
         try {

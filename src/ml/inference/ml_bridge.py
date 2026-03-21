@@ -3,7 +3,7 @@ import os
 import json
 
 # Add the Waveform-1.0 root path to sys.path so we can import the ML engine directly
-WAVEFORM_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../../../../Waveform-1.0"))
+WAVEFORM_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../../Waveform-1.0"))
 sys.path.append(WAVEFORM_ROOT)
 
 try:
