@@ -6,8 +6,13 @@ const userService = require('../services/userService');
 class UserController {
 
     // Retrieves the current user's profile details
+    // GET /api/me
     async getProfile(req, res) {
-        const userId = req.userId || (req.user && req.user.id) || '1';
+        const userId = req.userId;
+
+        if (!userId) {
+            return res.status(401).json({ error: 'User not authenticated' });
+        }
 
         try {
             const user = await userService.getUser(userId);
@@ -27,19 +32,29 @@ class UserController {
     }
 
     // Updates profile details like name, email, or language
+    // PATCH /api/me
     async updateProfile(req, res) {
-        const userId = req.userId || (req.user && req.user.id) || '1';
-        const { fullName, callingName, backupEmail, language } = req.body;
+        const userId = req.userId;
+        const { fullName, callingName, email, language } = req.body;
+
+        if (!userId) {
+            return res.status(401).json({ error: 'User not authenticated' });
+        }
 
         try {
             const updatedUser = await userService.updateProfile(userId, {
-                fullName, callingName, backupEmail, language
+                fullName, callingName, email, language
             });
 
             if (!updatedUser) {
                 return res.status(404).json({ error: 'Could not find user to update' });
             }
-            res.json({ message: 'Profile saved successfully', user: updatedUser });
+
+            // Strip sensitive fields
+            const userProfile = updatedUser.toObject();
+            delete userProfile.passwordHash;
+
+            res.json({ message: 'Profile saved successfully', user: userProfile });
         } catch (error) {
             console.error('updateProfile error:', error);
             res.status(500).json({ error: 'Failed to save changes' });
@@ -47,9 +62,14 @@ class UserController {
     }
 
     // Saves changes to specific setting categories (e.g., Notifications or Health)
+    // PATCH /api/me/preferences
     async updatePreferences(req, res) {
-        const userId = req.userId || (req.user && req.user.id) || '1';
+        const userId = req.userId;
         const { notificationsEnabled, sessionRemindersEnabled, healthDataSyncEnabled } = req.body;
+
+        if (!userId) {
+            return res.status(401).json({ error: 'User not authenticated' });
+        }
 
         try {
             const updatedUser = await userService.updatePreferences(userId, {
@@ -67,20 +87,28 @@ class UserController {
     }
 
     // Processes a new profile picture upload
+    // POST /api/me/avatar
     async uploadAvatar(req, res) {
         if (!req.file) {
             return res.status(400).json({ error: 'No image was provided' });
         }
 
-        const userId = req.userId || (req.user && req.user.id) || '1';
+        const userId = req.userId;
 
-        // Generate the web link for the uploaded photo
-        // Assuming server is serving 'uploads' static folder at root /uploads
+        if (!userId) {
+            return res.status(401).json({ error: 'User not authenticated' });
+        }
+
+        // Generate the relative URL for the uploaded photo
         const avatarUrl = `/uploads/${req.file.filename}`;
 
         try {
             // Update user in DB
             const updatedUser = await userService.updateProfilePicture(userId, avatarUrl);
+
+            if (!updatedUser) {
+                return res.status(404).json({ error: 'User not found' });
+            }
 
             res.json({
                 message: 'Profile photo uploaded successfully',

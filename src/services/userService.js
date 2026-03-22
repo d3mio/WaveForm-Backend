@@ -21,6 +21,7 @@ class UserService {
             const updates = {};
             if (data.fullName !== undefined) updates.fullName = data.fullName;
             if (data.callingName !== undefined) updates.callingName = data.callingName;
+            if (data.email !== undefined) updates.email = data.email;
             if (data.backupEmail !== undefined) updates.backupEmail = data.backupEmail;
             if (data.language !== undefined) updates.language = data.language;
 
@@ -39,12 +40,11 @@ class UserService {
 
             // Merge existing preferences with updates
             const updatedPreferences = {
-                ...user.preferences,
+                ...user.preferences.toObject(),
                 ...preferences
             };
 
             user.preferences = updatedPreferences;
-            return await user.save();
             return await user.save();
         } catch (error) {
             console.error('Error updating preferences:', error);
