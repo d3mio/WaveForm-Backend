@@ -106,4 +106,90 @@ router.post('/login', async (req, res) => {
     }
 });
 
+const { OAuth2Client } = require('google-auth-library');
+const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
+// @route   POST /auth/google-login
+// @desc    Authenticate with Google
+// @access  Public
+router.post('/google-login', async (req, res) => {
+    try {
+        const { idToken } = req.body;
+
+        if (!idToken) {
+            return res.status(400).json({ message: 'Google ID Token is required' });
+        }
+
+        let payload;
+        try {
+            // In a real environment, you'd use GOOGLE_CLIENT_ID from env
+            const ticket = await client.verifyIdToken({
+                idToken,
+                audience: [
+                    '539813770602-g7n36fvogsn56psg7ind6bk7emop88vk.apps.googleusercontent.com', // Expo Client ID
+                    '539813770602-jshpf1ltm88rqgpm02maevptdrp6mgpv.apps.googleusercontent.com', // Android Client ID
+                    '539813770602-63k78eqscqi1r3e24rbb2fvsm2j4e4j8.apps.googleusercontent.com', // iOS Client ID
+                ]
+            });
+            payload = ticket.getPayload();
+        } catch (verifyError) {
+            console.error("Token verification failed", verifyError);
+            // Fallback for development if token is "mock"
+            if (idToken === 'mock-google-token') {
+                payload = {
+                    sub: 'mock-google-id',
+                    email: 'google-user@example.com',
+                    name: 'Google User',
+                    picture: 'https://via.placeholder.com/150'
+                };
+            } else {
+                return res.status(401).json({ message: 'Invalid Google Token' });
+            }
+        }
+
+        const { sub: googleId, email, name: fullName, picture: profilePicture } = payload;
+
+        let user = await User.findOne({ 
+            $or: [
+                { googleId },
+                { email: email.toLowerCase() }
+            ] 
+        });
+
+        if (user) {
+            // Update googleId if not present (linked via email)
+            if (!user.googleId) {
+                user.googleId = googleId;
+                await user.save();
+            }
+        } else {
+            // Create new user
+            user = new User({
+                fullName,
+                email,
+                googleId,
+                profilePicture,
+                callingName: null
+            });
+            await user.save();
+        }
+
+        const token = generateToken(user._id);
+
+        res.json({
+            token,
+            user: {
+                id: user._id,
+                fullName: user.fullName,
+                email: user.email,
+                callingName: user.callingName,
+                profilePicture: user.profilePicture
+            }
+        });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ message: 'Server error during Google login' });
+    }
+});
+
 module.exports = router;

@@ -15,6 +15,7 @@ class EegStreamService {
         this.port      = null;
         this.parser    = null;
         this.isConnected = false;
+        this._reconnectTimer = null;
 
         // Latest one-second DSP snapshot (bands + waveforms)
         this.latestData = null;
@@ -80,7 +81,7 @@ class EegStreamService {
             }
 
             if (!path) {
-                // No USB — try Bluetooth before falling back to simulation
+                // No USB found — try Bluetooth before falling back to simulation
                 console.log('[EEG Service] No USB device found. Trying Bluetooth fallback...');
                 try {
                     const btStreamService = require('./btStreamService');
@@ -89,41 +90,83 @@ class EegStreamService {
                         console.log(`[EEG Service] Bluetooth fallback active on ${btPath}`);
                         this.isConnected = true;
                         this.port = btStreamService.port; // reference for diagnostics
-                        return; // BT service feeds same DSP — no simulation needed
+                        return; // BT service feeds same DSP — don't need simulation but won't loop here
                     }
                 } catch (btErr) {
                     console.warn('[EEG Service] BT fallback failed:', btErr.message);
                 }
-                console.log('[EEG Service] No USB or BT device found. Using simulation mode.');
-                this.startSimulation();
+
+                // Still no devices? Continue in simulation but keep looking
+                if (!this.simInterval) {
+                   console.log('[EEG Service] No devices found. Starting simulation mode...');
+                   this.startSimulation();
+                }
+                this._scheduleReconnect();
                 return;
             }
 
-            this.port  = new SerialPort({ path, baudRate: config.BAUD_RATE });
-            this.parser = this.port.pipe(new ReadlineParser({ delimiter: '\n' }));
+            // Prefer /dev/cu.* over /dev/tty.* on macOS for dial-out
+            if (path.includes('/dev/tty.') && !config.PORT_PATH) {
+                const cuPath = path.replace('/dev/tty.', '/dev/cu.');
+                const ports = await SerialPort.list();
+                if (ports.find(p => p.path === cuPath)) {
+                    path = cuPath;
+                }
+            }
 
-            this.port.on('open', () => {
-                console.log(`[EEG Service] connected to device on ${path} at ${config.BAUD_RATE} baud.`);
-                this.isConnected = true;
+            this.port = new SerialPort({ 
+                path, 
+                baudRate: config.BAUD_RATE,
+                autoOpen: false 
             });
 
+            this.port.open((err) => {
+                if (err) {
+                    console.error('[EEG Service] Port open error:', err.message);
+                    this._scheduleReconnect();
+                    return;
+                }
+                
+                // Assert DTR and RTS to start data flow
+                this.port.set({ dtr: true, rts: true }, (err) => {
+                    if (err) console.warn('[EEG Service] Failed to set DTR/RTS:', err.message);
+                });
+
+                console.log(`[EEG Service] connected to device on ${path} at ${config.BAUD_RATE} baud.`);
+                this.isConnected = true;
+                
+                // Stop simulation if it was running
+                if (this.simInterval) {
+                    clearInterval(this.simInterval);
+                    this.simInterval = null;
+                    console.log('[EEG Service] Simulation stopped. switching to real hardware.');
+                }
+            });
+
+            this.parser = this.port.pipe(new ReadlineParser({ delimiter: '\n' }));
             this.parser.on('data', (line) => this.handleIncomingData(line));
 
             this.port.on('close', () => {
                 console.log('[EEG Service] Connection closed.');
                 this.isConnected = false;
-                setTimeout(() => this.initSerialConnection(), config.RECONNECT_INTERVAL);
+                this._scheduleReconnect();
             });
 
             this.port.on('error', (err) => {
                 console.log(`[EEG Service] Serial error: ${err.message}`);
                 this.isConnected = false;
+                this._scheduleReconnect();
             });
 
         } catch (err) {
-            console.error('[EEG Service] Failed to open serial port:', err.message);
-            setTimeout(() => this.initSerialConnection(), config.RECONNECT_INTERVAL);
+            console.error('[EEG Service] Failed to init serial:', err.message);
+            this._scheduleReconnect();
         }
+    }
+
+    _scheduleReconnect() {
+        if (this._reconnectTimer) clearTimeout(this._reconnectTimer);
+        this._reconnectTimer = setTimeout(() => this.initSerialConnection(), config.RECONNECT_INTERVAL);
     }
 
     // ── Public: switch to a user-selected serial port ────────────────────────
@@ -149,6 +192,12 @@ class EegStreamService {
 
     // ── Simulation fallback (when no USB device) ─────────────────────────────
     startSimulation() {
+        // Clear any existing simulation to prevent memory leaks if re-initialized
+        if (this.simInterval) {
+            clearInterval(this.simInterval);
+            this.simInterval = null;
+        }
+
         // Push fake ADC values at 250 Hz so the DSP pipeline still fires
         const SIM_HZ = 250;
         let t = 0;
@@ -208,9 +257,10 @@ class EegStreamService {
             quality:       'good',
             // Merge the cached 10-min AI prediction (doesn't change every second)
             ...this.latestPrediction,
-            // Progress through the current 10-min window (0-99%)
+            // Progress through the current AI window (0-99%)
             aiProgress,
-            aiWindowSeconds: 600,
+            aiWindowSeconds: dsp.AI_WINDOW_CYCLES || 43200,
+            isSimulated:     !!this.simInterval,
         };
     }
 
@@ -229,7 +279,8 @@ class EegStreamService {
             quality:      'calibrating',
             ...this.latestPrediction,
             aiProgress:   0,
-            aiWindowSeconds: 600,
+            aiWindowSeconds: dsp.AI_WINDOW_CYCLES || 43200,
+            isSimulated:     !!this.simInterval,
         };
     }
 }

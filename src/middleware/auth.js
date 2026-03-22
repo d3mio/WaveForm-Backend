@@ -3,9 +3,11 @@ const jwt = require('jsonwebtoken');
 const authMiddleware = (req, res, next) => {
     // Get token from header
     const authHeader = req.header('Authorization');
+    console.log(`[Auth Middleware] Authorization Header: ${authHeader ? 'Present' : 'Missing'}`);
 
     // Check if token exists
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        console.log('[Auth Middleware] No Bearer token found');
         return res.status(401).json({ message: 'No token, authorization denied' });
     }
 
@@ -14,7 +16,8 @@ const authMiddleware = (req, res, next) => {
         const token = authHeader.split(' ')[1];
 
         // Verify token
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your_jwt_secret_key');
+        const secret = process.env.JWT_SECRET || 'waveform-super-secret-key';
+        const decoded = jwt.verify(token, secret);
 
         // Add user from payload
         req.userId = decoded.userId;

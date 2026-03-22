@@ -37,10 +37,9 @@ class DSP {
             gamma: Array(this.HISTORY_LEN).fill(0),
         };
 
-        // ── 5-minute AI accumulator ─────────────────────────────────────────
-        // Every FFT cycle (~1 s) we push the current band powers here.
-        // After 300 cycles (≈5 min) we average and fire onWindowComplete.
-        this.AI_WINDOW_CYCLES  = 300;
+        // ── AI window accumulator ───────────────────────────────────────────
+        // Default to a long-term monitor (e.g. 12 hours ≈ 43200 seconds)
+        this.AI_WINDOW_CYCLES  = process.env.AI_WINDOW_SECS ? parseInt(process.env.AI_WINDOW_SECS) : 43200; 
         this.aiAccumulator     = [];
         this.onWindowComplete  = null;
         this.lastAIPrediction  = null;
@@ -200,7 +199,7 @@ class DSP {
             };
 
             const elapsed = Math.round((Date.now() - this.aiWindowStart) / 1000);
-            console.log(`[DSP] 10-min AI window complete (~${elapsed}s). Firing ML update.`);
+            console.log(`[DSP] AI window complete (~${elapsed}s). Firing ML update.`);
 
             // Fire the callback (eegStreamService will call pythonRunner.predict)
             if (typeof this.onWindowComplete === 'function') {

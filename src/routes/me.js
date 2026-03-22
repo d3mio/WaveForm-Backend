@@ -10,6 +10,7 @@ router.use(authMiddleware);
 // @desc    Get current user profile
 // @access  Private
 router.get('/', userController.getProfile);
+router.get('/activities', userController.getRecentActivities);
 
 // @route   PATCH /me
 // @desc    Update user profile details

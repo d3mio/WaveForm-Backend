@@ -16,9 +16,9 @@ const { ReadlineParser } = require('@serialport/parser-readline');
 const dsp                = require('../../utils/dsp');
 const fs                 = require('fs');
 
-const BT_PORT_PATTERNS = ['WaveForm-EEG', 'waveform-eeg', 'waveform'];
+const BT_PORT_PATTERNS = ['WaveForm-EEG', 'waveform-eeg', 'waveform', 'ESP32test', 'HC-05', 'HC-06', 'Bluetooth-Serial'];
 const BAUD_RATE        = 115200;
-const KEEP_ALIVE_MS    = 5000;   // send '\n' every 5 s to keep macOS from dropping
+const KEEP_ALIVE_MS    = 2000;   // Increased frequency (2s) to keep macOS SPP active
 const MIN_RETRY_MS     = 1000;   // first retry after 1 s
 const MAX_RETRY_MS     = 30000;  // cap back-off at 30 s
 
@@ -76,11 +76,20 @@ class BTStreamService {
     // ─────────────────────────────────── auto-detect + connect ─────────────────
     async autoConnect() {
         this._stopping = false;
+        
+        // If already connected or connecting, don't start a new scan/open sequence
+        if (this.isConnected) return this.portPath;
+        if (this._retryTimer) return null; // already in a reconnect loop
+
         const found = await this.detectBTPort();
         if (!found) return null;
         this.portPath = found.path;
+        
         await this._openPort(found.path);
-        return found.path;
+        
+        // Only return path if we actually succeeded in opening it initially
+        // Otherwise return null so the master service knows to use its own fallback
+        return this.isConnected ? found.path : null;
     }
 
     // ─────────────────────────────────────────────────── internal open ─────────
@@ -88,7 +97,12 @@ class BTStreamService {
         // Clean up any previous port
         this._clearKeepAlive();
         if (this.port) {
-            try { this.port.removeAllListeners(); this.port.close(); } catch (_) {}
+            try { 
+                if (this.port.isOpen) {
+                    this.port.close();
+                }
+                this.port.removeAllListeners(); 
+            } catch (_) {}
             this.port = null;
         }
         this.isConnected = false;
@@ -103,6 +117,18 @@ class BTStreamService {
                 console.log(`[BT Stream] Connected via Bluetooth: ${portPath}`);
                 this.isConnected = true;
                 this._retryDelay = MIN_RETRY_MS; // reset back-off on success
+                
+                // Assert DTR to ensure virtual port stays active
+                port.set({ dtr: true }, (err) => {
+                    if (err) console.warn('[BT Stream] Failed to set DTR:', err.message);
+                });
+
+                // Send a START command immediately. 
+                // Many ESP32 SPP firmwares stop sending if no consumer acknowledges or writes.
+                port.write('START\n', (err) => {
+                    if (err) console.warn('[BT Stream] Failed to send START command:', err.message);
+                });
+
                 this._startKeepAlive(port);
                 resolve();
             });
@@ -111,18 +137,18 @@ class BTStreamService {
             parser.on('data', line => this._handleLine(line));
             this.parser = parser;
 
-            port.on('close', () => {
+            port.once('close', () => {
                 console.log('[BT Stream] Connection closed.');
                 this.isConnected = false;
                 this._clearKeepAlive();
                 if (!this._stopping) this._scheduleReconnect();
             });
 
-            port.on('error', (err) => {
+            port.once('error', (err) => {
                 console.warn(`[BT Stream] Error: ${err.message}`);
                 this.isConnected = false;
                 this._clearKeepAlive();
-                try { port.close(); } catch (_) {}
+                try { if (port.isOpen) port.close(); } catch (_) {}
                 if (!this._stopping) this._scheduleReconnect();
                 resolve(); // don't block server startup on BT error
             });
@@ -131,10 +157,13 @@ class BTStreamService {
 
     // ─────────────────────── exponential back-off retry ────────────────────────
     _scheduleReconnect() {
-        if (this._retryTimer) clearTimeout(this._retryTimer);
+        if (this._stopping || !this.portPath) return;
+        if (this._retryTimer) return; // Prevent duplicate timers
+
         const delay = this._retryDelay;
         console.log(`[BT Stream] Reconnecting in ${delay / 1000}s...`);
         this._retryTimer = setTimeout(async () => {
+            this._retryTimer = null; // Clear timer when it fires
             if (this._stopping || !this.portPath) return;
             // Double the delay up to MAX
             this._retryDelay = Math.min(this._retryDelay * 2, MAX_RETRY_MS);

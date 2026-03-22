@@ -109,13 +109,12 @@ class EegController {
                     productId:    p.productId || null,
                     isLikelyDevice: (
                         p.path.includes('usbserial') || p.path.includes('usbmodem') ||
-                        p.path.includes('SLAB')      || p.path.includes('UART') ||
+                        p.path.includes('SLAB')      || p.path.includes('UART') || p.path.includes('cu.usb') ||
                         (p.manufacturer || '').toLowerCase().includes('silicon') ||
                         (p.manufacturer || '').toLowerCase().includes('espressif') ||
                         (p.manufacturer || '').toLowerCase().includes('ftdi')
                     ),
                 }))
-                // Only show EEG-compatible USB-serial devices, not Bluetooth or debug ports
                 .filter(p => p.isLikelyDevice);
 
             res.json({ devices: mapped, count: mapped.length });
