@@ -11,14 +11,21 @@ class PythonRunner {
     }
 
     init() {
-        // Use configurable path from .env, falling back to a likely Windows location if the Waveform project exists
-        const defaultPath = path.resolve(__dirname, '../../../../../../Waveform-1.0/.venv/Scripts/python.exe');
-        const pythonExecutable = process.env.PYTHON_PATH || defaultPath;
+        // Use environment variable or fallback to standard python
+        const pythonExecutable = process.env.PYTHON_PATH || 'python';
         const scriptPath = path.join(__dirname, 'ml_bridge.py');
 
         try {
+            console.log(`[ML Bridge] Attempting to spawn Python process: ${pythonExecutable}`);
             this.pythonProcess = spawn(pythonExecutable, [scriptPath]);
-            console.log('[ML Bridge] Spawning Python inference process...');
+
+            this.pythonProcess.on('error', (err) => {
+                console.error('[ML Bridge] Failed to start Python process. Using JS fallback.', err.message);
+                this.pythonProcess = null;
+                this.isReady = false;
+            });
+
+            if (!this.pythonProcess) return;
 
             this.pythonProcess.stdout.on('data', (data) => {
                 const lines = data.toString().split('\n').filter(l => l.trim() !== '');
