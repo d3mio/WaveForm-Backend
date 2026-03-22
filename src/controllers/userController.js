@@ -1,4 +1,5 @@
 const userService = require('../services/userService');
+const activityService = require('../services/activityService');
 
 /**
  * Handles account and profile management for users.
@@ -90,6 +91,19 @@ class UserController {
         } catch (error) {
             console.error('uploadAvatar error:', error);
             res.status(500).json({ error: 'Failed to update profile picture' });
+        }
+    }
+
+    // NEW: Retrieves a unified list of recent EEG and tDCS activities
+    async getRecentActivities(req, res) {
+        const userId = req.userId || (req.user && req.user.id) || '1';
+        try {
+            const activities = await activityService.getRecentActivities(userId, 10);
+            console.log(`[UserController] Returning ${activities.length} activities for user ${userId}`);
+            res.json({ activities });
+        } catch (error) {
+            console.error('getRecentActivities error:', error);
+            res.status(500).json({ error: 'Failed to fetch recent activities' });
         }
     }
 }
