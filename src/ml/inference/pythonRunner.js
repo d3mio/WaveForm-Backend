@@ -11,8 +11,26 @@ class PythonRunner {
     }
 
     init() {
-        // Path to the virtualenv python executable in the Waveform master project
-        const pythonExecutable = path.resolve(__dirname, '../../../../Waveform-1.0/.venv/bin/python');
+        // Path to the virtualenv python executable
+        // We look for .venv/Scripts/python.exe on Windows or .venv/bin/python on Unix
+        const isWindows = process.platform === 'win32';
+        const venvSubfolder = isWindows ? 'Scripts' : 'bin';
+        const pythonBinary = isWindows ? 'python.exe' : 'python';
+        
+        // Potential locations for the venv
+        const localVenv = path.resolve(__dirname, '../../../.venv', venvSubfolder, pythonBinary);
+        const legacyVenv = path.resolve(__dirname, '../../../../Waveform-1.0/.venv', venvSubfolder, pythonBinary);
+        
+        // Fallback to system python if venv is not found
+        let pythonExecutable = 'python'; // Default to PATH
+
+        const fs = require('fs');
+        if (fs.existsSync(localVenv)) {
+            pythonExecutable = localVenv;
+        } else if (fs.existsSync(legacyVenv)) {
+            pythonExecutable = legacyVenv;
+        }
+
         const scriptPath = path.join(__dirname, 'ml_bridge.py');
 
         try {
@@ -48,18 +66,31 @@ class PythonRunner {
                 }
             });
 
-            this.pythonProcess.stderr.on('data', (data) => {
-                console.warn('[ML Bridge] Python stderr:', data.toString());
+            this.pythonProcess.on('error', (err) => {
+                if (err.code === 'ENOENT') {
+                    console.error('[ML Bridge] CRITICAL: Python was not found on this system. Real-time EEG analysis will use fallback mode.');
+                    this.isReady = false;
+                    // Don't restart if Python is completely missing
+                } else {
+                    console.error('[ML Bridge] Failed to spawn python process:', err);
+                }
             });
 
             this.pythonProcess.on('close', (code) => {
-                console.log(`[ML Bridge] Python process exited with code ${code}. Restarting in 5s...`);
+                if (code === 9009) {
+                    console.error('[ML Bridge] CRITICAL: Python command failed (9009). Real-time EEG analysis will use fallback mode.');
+                    this.isReady = false;
+                    // Don't restart if it's a "command not found" error
+                    return;
+                }
+
+                console.log(`[ML Bridge] Python process exited with code ${code}. Restarting in 10s...`);
                 this.isReady = false;
-                setTimeout(() => this.init(), 5000);
+                setTimeout(() => this.init(), 10000);
             });
 
         } catch (error) {
-            console.error('[ML Bridge] Failed to spawn python process:', error);
+            console.error('[ML Bridge] Unexpected error during python initialization:', error);
         }
     }
 
