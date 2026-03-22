@@ -106,6 +106,22 @@ class UserController {
             res.status(500).json({ error: 'Failed to fetch recent activities' });
         }
     }
+
+    // NEW: Searches for users
+    async searchUsers(req, res) {
+        const { query } = req.query;
+        if (!query) {
+            return res.status(400).json({ error: 'Query parameter is required' });
+        }
+
+        try {
+            const users = await userService.searchUsers(query);
+            res.json(users);
+        } catch (error) {
+            console.error('searchUsers error:', error);
+            res.status(500).json({ error: 'Failed to search users' });
+        }
+    }
 }
 
 module.exports = new UserController();
