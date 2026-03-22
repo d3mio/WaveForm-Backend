@@ -9,8 +9,7 @@ const notificationRoutes = require('./notificationRoutes');
 const deviceRoutes = require('./deviceRoutes');
 const tdcsRoutes = require('./tdcsRoutes');
 const eegRoutes = require('./eegRoutes');
-const statsRoutes = require('./statsRoutes');
-const moodRoutes = require('./moodRoutes');
+const gameRoutes = require('./gameRoutes');
 
 // Mount routes
 router.use('/auth', authRoutes);
@@ -20,7 +19,6 @@ router.use('/notifications', notificationRoutes);
 router.use('/devices', deviceRoutes);
 router.use('/tdcs', tdcsRoutes);
 router.use('/eeg', eegRoutes);
-router.use('/stats', statsRoutes);
-router.use('/mood', moodRoutes);
+router.use('/games', gameRoutes);
 
 module.exports = router;
