@@ -14,7 +14,8 @@ const authMiddleware = (req, res, next) => {
         const token = authHeader.split(' ')[1];
 
         // Verify token
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your_jwt_secret_key');
+        const secret = process.env.JWT_SECRET || 'waveform-super-secret-key';
+        const decoded = jwt.verify(token, secret);
 
         // Add user from payload
         req.userId = decoded.userId;
