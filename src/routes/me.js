@@ -22,6 +22,16 @@ router.patch('/', userController.updateProfile);
 // @access  Private
 router.patch('/preferences', userController.updatePreferences);
 
+// @route   GET /me/privacy
+// @desc    Retrieve user privacy settings
+// @access  Private
+router.get('/privacy', userController.getPrivacySettings);
+
+// @route   GET /me/export
+// @desc    Export all user data as JSON
+// @access  Private
+router.get('/export', userController.exportUserData);
+
 // @route   POST /me/avatar
 // @desc    Upload profile picture
 // @access  Private
