@@ -3,7 +3,12 @@
     "version": "1.0.0",
     "scripts": {
         "start": "node src/server.js",
+<<<<<<< HEAD
         "dev": "nodemon src/server.js"
+=======
+        "dev": "nodemon src/server.js",
+        "seed": "node src/scripts/seed.js"
+>>>>>>> b1f41c52f0a03c74021762c1aa39036526726bcf
     },
     "dependencies": {
         "bcryptjs": "^3.0.3",
