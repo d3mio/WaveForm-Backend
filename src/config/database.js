@@ -22,7 +22,6 @@ const connectDB = async (retryCount = 0) => {
         });
 
     } catch (err) {
-<<<<<<< HEAD
         console.error(`MongoDB Connection Failed (Try ${retryCount + 1}):`, err.message);
         
         if (retryCount < 5) {
@@ -31,10 +30,6 @@ const connectDB = async (retryCount = 0) => {
         } else {
             console.warn("MongoDB setup permanently failed. Running in partial mode (no history).");
         }
-=======
-        console.error('MongoDB Connection Error:', err.message);
-        console.log('Server will continue running without database...');
->>>>>>> b1f41c52f0a03c74021762c1aa39036526726bcf
     }
 };
 
