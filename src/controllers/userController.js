@@ -1,4 +1,4 @@
-const userService = require('../services/userService');
+const userService = require('../services/profile/userService');
 
 /**
  * Handles account and profile management for users.
@@ -79,10 +79,57 @@ class UserController {
             if (!updatedUser) {
                 return res.status(404).json({ error: 'User not found' });
             }
-            res.json({ message: 'Preferences updated', preferences: updatedUser.preferences });
+            res.json({
+                message: 'Preferences updated successfully',
+                preferences: updatedUser.preferences
+            });
         } catch (error) {
             console.error('updatePreferences error:', error);
             res.status(500).json({ error: 'Internal server error' });
+        }
+    }
+
+    // Retrieves privacy-specific settings
+    // GET /api/me/privacy
+    async getPrivacySettings(req, res) {
+        const userId = req.userId;
+
+        try {
+            const user = await userService.getUser(userId);
+            if (!user) return res.status(404).json({ error: 'User not found' });
+
+            res.json({
+                profileVisibility: 'Private',
+                dataSharing: true,
+                personalizedAds: false,
+                ...user.privacySettings // From model if exists
+            });
+        } catch (error) {
+            res.status(500).json({ error: 'Failed to retrieve privacy settings' });
+        }
+    }
+
+    // Handles the request to download all user records as JSON
+    // GET /api/me/export
+    async exportUserData(req, res) {
+        const userId = req.userId;
+
+        try {
+            const user = await userService.getUser(userId);
+            if (!user) return res.status(404).json({ error: 'User not found' });
+
+            // In a real app, this would aggregate data from all collections (EEG, Mood, etc.)
+            const userData = {
+                profile: user,
+                exportedAt: new Date().toISOString(),
+                disclaimer: 'This file contains your personal data records from ICECAP-Lite.'
+            };
+
+            res.setHeader('Content-Type', 'application/json');
+            res.setHeader('Content-Disposition', `attachment; filename=user-data-${userId}.json`);
+            res.send(JSON.stringify(userData, null, 2));
+        } catch (error) {
+            res.status(500).json({ error: 'Data export failed' });
         }
     }
 

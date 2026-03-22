@@ -1,4 +1,4 @@
-const Notification = require('../models/Notification');
+const Notification = require('../../models/Notification');
 
 /**
  * Service to manage the delivery and storage of user alerts.

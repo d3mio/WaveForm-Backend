@@ -47,6 +47,16 @@ const userSchema = new mongoose.Schema({
             default: true
         }
     },
+    privacySettings: {
+        profileVisibility: {
+            type: String,
+            default: 'Private'
+        },
+        dataSharing: {
+            type: Boolean,
+            default: true
+        }
+    },
     profilePicture: {
         type: String, // URL to the uploaded image
         default: null
