@@ -122,6 +122,25 @@ class UserController {
             res.status(500).json({ error: 'Failed to search users' });
         }
     }
+    // Retrieves user privacy settings
+    async getPrivacySettings(req, res) {
+        try {
+            res.json({ message: 'Privacy settings retrieved', privacy: { publicProfile: false, shareAnalytics: true } });
+        } catch (error) {
+            console.error('getPrivacySettings error:', error);
+            res.status(500).json({ error: 'Failed to retrieve privacy settings' });
+        }
+    }
+
+    // Exports user data as JSON
+    async exportUserData(req, res) {
+        try {
+            res.json({ message: 'User data exported', data: {} });
+        } catch (error) {
+            console.error('exportUserData error:', error);
+            res.status(500).json({ error: 'Failed to export user data' });
+        }
+    }
 }
 
 module.exports = new UserController();
