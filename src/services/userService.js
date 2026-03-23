@@ -23,6 +23,7 @@ class UserService {
             if (data.callingName !== undefined) updates.callingName = data.callingName;
             if (data.backupEmail !== undefined) updates.backupEmail = data.backupEmail;
             if (data.language !== undefined) updates.language = data.language;
+            if (data.points !== undefined) updates.points = data.points;
 
             return await User.findByIdAndUpdate(id, updates, { new: true });
         } catch (error) {
@@ -51,27 +52,44 @@ class UserService {
         }
     }
 
-    // Searches for users by name or email
-    async searchUsers(query) {
+    // Adds an activity ID to the user's completed list
+    async completeActivity(userId, activityId) {
         try {
-            return await User.find({
-                $or: [
-                    { fullName: { $regex: query, $options: 'i' } },
-                    { email: { $regex: query, $options: 'i' } }
-                ]
-            }).select('fullName email profilePicture');
+            return await User.findByIdAndUpdate(
+                userId,
+                { $addToSet: { completedActivities: activityId } }, // $addToSet avoids duplicates
+                { new: true }
+            );
         } catch (error) {
-            console.error('Error searching users:', error);
+            console.error('Error completing activity:', error);
             throw error;
         }
     }
 
-    // Updates the profile picture URL
-    async updateProfilePicture(userId, avatarUrl) {
+    // Updates the profile picture URL for a user
+    async updateProfilePicture(id, avatarUrl) {
         try {
-            return await User.findByIdAndUpdate(userId, { profilePicture: avatarUrl }, { new: true });
+            return await User.findByIdAndUpdate(
+                id,
+                { profilePicture: avatarUrl },
+                { new: true }
+            );
         } catch (error) {
             console.error('Error updating profile picture:', error);
+            throw error;
+        }
+    }
+
+    // Atomically increments user points
+    async addPoints(id, amount) {
+        try {
+            return await User.findByIdAndUpdate(
+                id,
+                { $inc: { points: amount || 0 } },
+                { new: true }
+            );
+        } catch (error) {
+            console.error('Error adding points:', error);
             throw error;
         }
     }
