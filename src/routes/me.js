@@ -3,14 +3,16 @@ const router = express.Router();
 const authMiddleware = require('../middleware/auth');
 const userController = require('../controllers/userController');
 
-// Apply auth middleware to all routes in this file
+// Public or guest-friendly routes
+router.get('/activities', userController.getRecentActivities);
+
+// Apply auth middleware to all subsequent routes in this file
 router.use(authMiddleware);
 
 // @route   GET /me
 // @desc    Get current user profile
 // @access  Private
 router.get('/', userController.getProfile);
-router.get('/activities', userController.getRecentActivities);
 
 // @route   PATCH /me
 // @desc    Update user profile details
