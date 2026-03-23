@@ -8,7 +8,8 @@ const app = express();
 app.use(cors());
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
-app.use('/uploads', express.static('uploads'));
+const path = require('path');
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // Routes
 const apiRoutes = require('./routes/index');
@@ -21,3 +22,12 @@ app.get('/', (req, res) => {
 });
 
 module.exports = app;
+
+// Global Error Handler
+app.use((err, req, res, next) => {
+    console.error(`[Unhandled Error] ${err.stack}`);
+    res.status(500).json({
+        message: 'An unexpected error occurred on the server',
+        details: process.env.NODE_ENV === 'development' ? err.message : undefined
+    });
+});
