@@ -55,6 +55,14 @@ const userSchema = new mongoose.Schema({
     profilePicture: {
         type: String, // URL to the uploaded image
         default: null
+    },
+    points: {
+        type: Number,
+        default: 0
+    },
+    completedActivities: {
+        type: [String],
+        default: []
     }
 }, {
     timestamps: true
