@@ -9,6 +9,10 @@ const SoundSchema = new mongoose.Schema({
         type: String,
         required: true, // e.g., 'Nature', 'Music', 'Binaural'
     },
+    artist: {
+        type: String,
+        required: false,
+    },
     url: {
         type: String,
         required: true, // Path to the file, e.g., '/sounds/nature/rain.mp3'
@@ -23,6 +27,6 @@ const SoundSchema = new mongoose.Schema({
         type: Boolean,
         default: false,
     },
-});
+}, { timestamps: true });
 
 module.exports = mongoose.model('Sound', SoundSchema);

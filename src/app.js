@@ -16,7 +16,7 @@ if (!fs.existsSync(uploadDir)) {
 app.use(cors());
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
-app.use('/uploads', express.static('uploads'));
+app.use('/uploads', express.static(uploadDir));
 
 // Simple Request Logger
 app.use((req, res, next) => {
@@ -32,6 +32,17 @@ app.use('/api', apiRoutes); // All endpoints now under /api (e.g. /api/auth/logi
 // Default route
 app.get('/', (req, res) => {
     res.send('ICECAP-Lite Backend is running!');
+});
+
+// Global Error Handler
+app.use((err, req, res, next) => {
+    console.error(`[Error] ${err.stack}`);
+    res.status(err.status || 500).json({
+        error: {
+            message: err.message || 'Internal Server Error',
+            status: err.status || 500
+        }
+    });
 });
 
 module.exports = app;

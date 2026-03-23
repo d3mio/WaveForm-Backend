@@ -45,9 +45,23 @@ class UserService {
 
             user.preferences = updatedPreferences;
             return await user.save();
-            return await user.save();
         } catch (error) {
             console.error('Error updating preferences:', error);
+            throw error;
+        }
+    }
+
+    // Searches for users by name or email
+    async searchUsers(query) {
+        try {
+            return await User.find({
+                $or: [
+                    { fullName: { $regex: query, $options: 'i' } },
+                    { email: { $regex: query, $options: 'i' } }
+                ]
+            }).select('fullName email profilePicture');
+        } catch (error) {
+            console.error('Error searching users:', error);
             throw error;
         }
     }

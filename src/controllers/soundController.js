@@ -1,22 +1,60 @@
 const Sound = require('../models/Sound');
+const { sendSuccess, sendError } = require('../utils/responseUtils');
 
 exports.getAllSounds = async (req, res) => {
     try {
-        const sounds = await Sound.find();
-        res.json(sounds);
+        const { category, search } = req.query;
+        let query = {};
+        
+        if (category) {
+            query.category = new RegExp(category, 'i');
+        }
+        
+        if (search) {
+            query.$or = [
+                { title: new RegExp(search, 'i') },
+                { artist: new RegExp(search, 'i') }
+            ];
+        }
+
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const skip = (page - 1) * limit;
+
+        const sounds = await Sound.find(query)
+            .skip(skip)
+            .limit(limit);
+            
+        const total = await Sound.countDocuments(query);
+        
+        sendSuccess(res, {
+            sounds,
+            pagination: {
+                total,
+                page,
+                limit,
+                pages: Math.ceil(total / limit)
+            }
+        }, 'Sounds retrieved successfully');
     } catch (err) {
         console.error(err.message);
-        res.status(500).send('Server Error');
+        sendError(res, 'Failed to retrieve sounds');
     }
 };
 
 exports.createSound = async (req, res) => {
     try {
+        const { title, category, url } = req.body;
+        
+        if (!title || !category || !url) {
+            return sendError(res, 'Title, category, and url are required', 400);
+        }
+
         const newSound = new Sound(req.body);
         const sound = await newSound.save();
-        res.json(sound);
+        sendSuccess(res, sound, 'Sound created successfully', 201);
     } catch (err) {
         console.error(err.message);
-        res.status(500).send('Server Error');
+        sendError(res, 'Failed to create sound');
     }
 };
