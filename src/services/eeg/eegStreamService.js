@@ -257,9 +257,10 @@ class EegStreamService {
             quality:       'good',
             // Merge the cached 10-min AI prediction (doesn't change every second)
             ...this.latestPrediction,
-            // Progress through the current 10-min window (0-99%)
+            // Progress through the current AI window (0-99%)
             aiProgress,
-            aiWindowSeconds: 600,
+            aiWindowSeconds: dsp.AI_WINDOW_CYCLES || 43200,
+            isSimulated:     !!this.simInterval,
         };
     }
 
@@ -278,7 +279,8 @@ class EegStreamService {
             quality:      'calibrating',
             ...this.latestPrediction,
             aiProgress:   0,
-            aiWindowSeconds: 600,
+            aiWindowSeconds: dsp.AI_WINDOW_CYCLES || 43200,
+            isSimulated:     !!this.simInterval,
         };
     }
 }

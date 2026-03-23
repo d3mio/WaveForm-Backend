@@ -39,4 +39,11 @@ router.get('/session/weekly', (req, res) => {
     res.json({ trend: sessionStore.getWeeklyTrend() });
 });
 
+router.post('/session/config', (req, res) => {
+    const { windowSeconds } = req.body;
+    const dsp = require('../utils/dsp');
+    dsp.AI_WINDOW_CYCLES = Math.max(30, parseInt(windowSeconds) || 300);
+    res.json({ message: 'Session config updated', windowSeconds: dsp.AI_WINDOW_CYCLES });
+});
+
 module.exports = router;
