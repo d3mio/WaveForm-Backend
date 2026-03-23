@@ -122,6 +122,30 @@ class UserController {
             res.status(500).json({ error: 'Failed to search users' });
         }
     }
+
+    // NEW: Retrieves user privacy settings
+    async getPrivacySettings(req, res) {
+        res.json({
+            profileVisibility: 'public',
+            dataSharing: true,
+            marketingConsent: false
+        });
+    }
+
+    // NEW: Exports all user data as JSON
+    async exportUserData(req, res) {
+        const userId = req.userId || (req.user && req.user.id) || '1';
+        try {
+            const user = await userService.getUser(userId);
+            res.json({
+                user: user,
+                exportedAt: new Date().toISOString(),
+                version: '1.0'
+            });
+        } catch (error) {
+            res.status(500).json({ error: 'Failed to export data' });
+        }
+    }
 }
 
 module.exports = new UserController();

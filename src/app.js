@@ -17,6 +17,7 @@ app.use(cors());
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use('/uploads', express.static(uploadDir));
+app.use(express.static(path.join(__dirname, '../public')));
 
 // Simple Request Logger
 app.use((req, res, next) => {
