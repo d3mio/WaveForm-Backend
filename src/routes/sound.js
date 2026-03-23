@@ -6,10 +6,7 @@ const soundController = require('../controllers/soundController');
 // @desc    Get all sounds
 // @access  Public
 router.get('/', soundController.getAllSounds);
-
-// @route   POST /api/sounds
-// @desc    Add a sound
-// @access  Public (for now, usually Admin/Protected)
+router.get('/categories', soundController.getCategories);
 router.post('/', soundController.createSound);
 
 module.exports = router;

@@ -1,15 +1,30 @@
 const express = require('express');
 const cors = require('cors');
 const bodyParser = require('body-parser');
+const fs = require('fs');
+const path = require('path');
 
 const app = express();
+
+// Ensure uploads directory exists
+const uploadDir = path.join(__dirname, '../uploads');
+if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+}
 
 // Middleware
 app.use(cors());
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
-const path = require('path');
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+app.use('/uploads', express.static(uploadDir));
+app.use('/sounds', express.static(path.join(__dirname, '../public/sounds')));
+app.use(express.static(path.join(__dirname, '../public')));
+
+// Simple Request Logger
+app.use((req, res, next) => {
+    console.log(`[HTTP] ${req.method} ${req.url}`);
+    next();
+});
 
 // Routes
 const apiRoutes = require('./routes/index');
@@ -21,13 +36,15 @@ app.get('/', (req, res) => {
     res.send('ICECAP-Lite Backend is running!');
 });
 
-module.exports = app;
-
 // Global Error Handler
 app.use((err, req, res, next) => {
-    console.error(`[Unhandled Error] ${err.stack}`);
-    res.status(500).json({
-        message: 'An unexpected error occurred on the server',
-        details: process.env.NODE_ENV === 'development' ? err.message : undefined
+    console.error(`[Error] ${err.stack}`);
+    res.status(err.status || 500).json({
+        error: {
+            message: err.message || 'Internal Server Error',
+            status: err.status || 500
+        }
     });
 });
+
+module.exports = app;

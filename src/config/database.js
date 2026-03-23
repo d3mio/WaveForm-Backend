@@ -6,9 +6,9 @@ const connectDB = async (retryCount = 0) => {
             serverSelectionTimeoutMS: 5000, // Timeout after 5s instead of 30s
             socketTimeoutMS: 45000,         // Close sockets after 45s of inactivity
         });
-        
+
         console.log(`MongoDB Connected: ${conn.connection.host}`);
-        
+
         // Handle post-connection errors
         mongoose.connection.on('error', err => {
             console.error(`MongoDB persistent error: ${err.message}`);
@@ -20,7 +20,7 @@ const connectDB = async (retryCount = 0) => {
 
     } catch (err) {
         console.error(`MongoDB Connection Failed (Try ${retryCount + 1}):`, err.message);
-        
+
         if (retryCount < 5) {
             console.log('Retrying in 5 seconds...');
             setTimeout(() => connectDB(retryCount + 1), 5000);

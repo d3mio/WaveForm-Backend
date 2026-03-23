@@ -7,11 +7,13 @@ const SoundSchema = new mongoose.Schema({
     },
     category: {
         type: String,
-        required: true, // e.g., 'Nature', 'Music', 'Binaural'
+        required: true,
+        enum: ['Nature', 'Sinhala', 'English', 'Binaural', 'Meditation'],
     },
     artist: {
         type: String,
         required: false,
+        default: 'WaveForm Artist',
     },
     url: {
         type: String,
