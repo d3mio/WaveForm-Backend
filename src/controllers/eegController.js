@@ -14,7 +14,7 @@ class EegController {
             const data = eegStreamService.getStreamData();
             res.json(data);
         } catch (error) {
-            res.status(500).json({ error: 'There was a problem receiving brain wave data' });
+            res.status(500).json({ message: 'There was a problem receiving brain wave data' });
         }
     }
 
@@ -24,9 +24,9 @@ class EegController {
         try {
             const EEGSession = require('../models/EEGSession');
             const history = await EEGSession.find({ userId }).sort({ startTime: -1 });
-            res.json({ history });
+            res.json({ sessions: history });
         } catch (error) {
-            res.status(500).json({ error: 'Failed to fetch EEG session history' });
+            res.status(500).json({ message: 'Failed to fetch EEG session history' });
         }
     }
 
@@ -92,7 +92,7 @@ class EegController {
                 timestamp:      Date.now(),
             });
         } catch (err) {
-            res.status(500).json({ error: 'Diagnostics unavailable: ' + err.message });
+            res.status(500).json({ message: 'Diagnostics unavailable: ' + err.message });
         }
     }
 
@@ -119,7 +119,7 @@ class EegController {
 
             res.json({ devices: mapped, count: mapped.length });
         } catch (err) {
-            res.status(500).json({ error: 'Failed to list serial devices: ' + err.message });
+            res.status(500).json({ message: 'Failed to list serial devices: ' + err.message });
         }
     }
 
@@ -127,13 +127,13 @@ class EegController {
     async connectDevice(req, res) {
         const { portPath } = req.body;
         if (!portPath) {
-            return res.status(400).json({ error: 'portPath is required' });
+            return res.status(400).json({ message: 'portPath is required' });
         }
         try {
             await eegStreamService.connectToPort(portPath);
             res.json({ success: true, message: `Connected to ${portPath}` });
         } catch (err) {
-            res.status(500).json({ error: 'Failed to connect: ' + err.message });
+            res.status(500).json({ message: 'Failed to connect: ' + err.message });
         }
     }
 
@@ -150,7 +150,7 @@ class EegController {
     // ── BT: connect to a specific BT port ────────────────────────────────────
     async connectBT(req, res) {
         const { portPath } = req.body;
-        if (!portPath) return res.status(400).json({ error: 'portPath required' });
+        if (!portPath) return res.status(400).json({ message: 'portPath required' });
         try {
             await btStreamService.connect(portPath);
             res.json({ success: true, message: `BT connected to ${portPath}` });

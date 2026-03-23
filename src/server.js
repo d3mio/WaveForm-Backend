@@ -4,12 +4,19 @@ const connectDB      = require('./config/database');
 const btStreamService = require('./services/eeg/btStreamService');
 
 const PORT = process.env.PORT || 5001;
+const HOST = '0.0.0.0';
 
 // Connect to Database
 connectDB();
 
-app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
+// Global request logger for connectivity debugging
+app.use((req, res, next) => {
+    console.log(`[API] ${req.method} ${req.url}`);
+    next();
+});
+
+app.listen(PORT, HOST, () => {
+    console.log(`Server running on http://${HOST}:${PORT}`);
 
     // Try to auto-connect to paired WaveForm-EEG Bluetooth device
     btStreamService.autoConnect().then(path => {
