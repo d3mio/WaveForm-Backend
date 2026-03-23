@@ -32,9 +32,16 @@ const seedSounds = async () => {
             // Nature & Relaxing Category
             { title: 'Soft Rain', category: 'Nature', artist: 'Nature Sounds', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-11.mp3', image: 'https://images.unsplash.com/photo-1515694346937-94d85e41e6f0?auto=format&fit=crop&w=400&q=80', duration: '10:00' },
             { title: 'Ocean Waves', category: 'Nature', artist: 'Waveform Originals', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-12.mp3', image: 'https://images.unsplash.com/photo-1471900699838-517c24371ec2?auto=format&fit=crop&w=400&q=80', duration: '15:20' },
+            { title: 'Misty Mountains', category: 'Nature', artist: 'Nature Sounds', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-17.mp3', image: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=400&q=80', duration: '12:45' },
+            { title: 'Forest Night', category: 'Nature', artist: 'Night Ambience', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3', image: 'https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=400&q=80', duration: '08:00' },
+            { title: 'Thunderstorm', category: 'Nature', artist: 'Storm Watch', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-13.mp3', image: 'https://images.unsplash.com/photo-1605727281913-507ef2214671?auto=format&fit=crop&w=400&q=80', duration: '05:30' },
+            { title: 'Mountain Stream', category: 'Nature', artist: 'Water Scapes', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-14.mp3', image: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=MnwxfDB8MXxyYW5kb218fHx8fHx8fHwxNjIyNjc0NTY4&ixlib=rb-1.2.1&q=80&w=400', duration: '15:00' },
+            { title: 'Morning Birds', category: 'Nature', artist: 'Nature Sounds', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-15.mp3', image: 'https://images.unsplash.com/photo-1444464666168-49d633b867ad?auto=format&fit=crop&w=400&q=80', duration: '06:00' },
+            { title: 'Wind in Pines', category: 'Nature', artist: 'Whispering Woods', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3', image: 'https://images.unsplash.com/photo-1476231682828-37e571bc172f?auto=format&fit=crop&w=400&q=80', duration: '10:00' },
+
+            // Other Specialized Categories
             { title: 'Binaural Focus', category: 'Binaural', artist: 'Waveform Originals', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-13.mp3', image: 'https://images.unsplash.com/photo-1514316454349-750a7fd3da3a?auto=format&fit=crop&w=400&q=80', duration: '60:00' },
             { title: 'Zen Meditation', category: 'Meditation', artist: 'Waveform Originals', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-15.mp3', image: 'https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=400&q=80', duration: '25:00' },
-            { title: 'Misty Mountains', category: 'Nature', artist: 'Nature Sounds', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-17.mp3', image: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=400&q=80', duration: '12:45' },
         ];
 
         await Sound.insertMany(sounds);

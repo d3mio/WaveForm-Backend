@@ -8,8 +8,8 @@ const PORT = process.env.PORT || 5001;
 // Connect to Database
 connectDB();
 
-app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
+app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server running on http://0.0.0.0:${PORT} (Visible to devices)`);
 
     // Try to auto-connect to paired WaveForm-EEG Bluetooth device
     btStreamService.autoConnect().then(path => {
