@@ -1,8 +1,8 @@
 const express = require('express');
-const cors    = require('cors');
+const cors = require('cors');
 const bodyParser = require('body-parser');
-const fs      = require('fs');
-const path    = require('path');
+const fs = require('fs');
+const path = require('path');
 
 const app = express();
 
@@ -17,6 +17,7 @@ app.use(cors());
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use('/uploads', express.static(uploadDir));
+app.use('/sounds', express.static(path.join(__dirname, '../public/sounds')));
 app.use(express.static(path.join(__dirname, '../public')));
 
 // Simple Request Logger

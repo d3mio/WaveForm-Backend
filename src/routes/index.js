@@ -16,8 +16,10 @@ const statsRoutes = require('./statsRoutes');
 const libraryRoutes = require('./libraryRoutes');
 const socialRoutes = require('./socialRoutes');
 const activityRoutes = require('./activityRoutes');
+const healthRoutes = require('./health');
 
 // Mount routes
+router.use('/health', healthRoutes);
 router.use('/auth', authRoutes);
 router.use('/me', meRoutes);
 router.use('/users', userRoutes);
