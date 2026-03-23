@@ -7,7 +7,7 @@ class PythonRunner {
         this.isReady = false;
         this.callbacks = []; // Queue for pending predictions
 
-        this.init();
+        // this.init(); // Temporarily disabled to stabilize backend
     }
 
     init() {
