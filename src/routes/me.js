@@ -21,9 +21,31 @@ router.patch('/', userController.updateProfile);
 // @access  Private
 router.patch('/preferences', userController.updatePreferences);
 
+// @route   PATCH /me/points
+// @desc    Add points to user profile
+// @access  Private
+router.patch('/points', userController.addPoints);
+
+// @route   POST /me/activities/complete
+// @desc    Mark an activity as completed
+// @access  Private
+router.post('/activities/complete', userController.completeActivity);
+
 // @route   POST /me/avatar
 // @desc    Upload profile picture
 // @access  Private
-router.post('/avatar', require('../middleware/upload').single('avatar'), userController.uploadAvatar);
+const upload = require('../middleware/upload');
+router.post('/avatar', (req, res, next) => {
+    upload.single('avatar')(req, res, function (err) {
+        if (err) {
+            // Check if it's a Multer error
+            if (err instanceof require('multer').MulterError) {
+                return res.status(400).json({ error: `Upload error: ${err.message}` });
+            }
+            return res.status(400).json({ error: err.message || err });
+        }
+        next();
+    });
+}, userController.uploadAvatar);
 
 module.exports = router;
