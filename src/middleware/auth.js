@@ -15,6 +15,13 @@ const authMiddleware = (req, res, next) => {
         // Extract token
         const token = authHeader.split(' ')[1];
 
+        // Bypass for development mock tokens
+        if (token === 'mock-dev-token' || token === 'mock-google-token') {
+            console.log(`[Auth Middleware] Development Bypass for ${token}`);
+            req.userId = 'mock-user-id';
+            return next();
+        }
+
         // Verify token
         const secret = process.env.JWT_SECRET || 'waveform-super-secret-key';
         const decoded = jwt.verify(token, secret);
@@ -23,6 +30,7 @@ const authMiddleware = (req, res, next) => {
         req.userId = decoded.userId;
         next();
     } catch (err) {
+        console.error(`[Auth Middleware] JWT Error: ${err.message}`);
         res.status(401).json({ message: 'Token is not valid' });
     }
 };

@@ -11,7 +11,7 @@ const tdcsRoutes = require('./tdcsRoutes');
 const eegRoutes = require('./eegRoutes');
 
 const journalRoutes = require('./journalRoutes');
-const moodRoutes = require('./moodRoute');
+const moodRoutes = require('./moodRoutes');
 
 // Mount routes
 const authMiddleware = require('../middleware/auth');
