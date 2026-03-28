@@ -1,25 +1,59 @@
-# Node.js dependencies
+# Node.js
 node_modules/
-
-# Logs
-logs/
-*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+.npm
+.eslintcache
 
-# Environment variables
-.env
-
-# Build output
+# Expo / React Native
+.expo/
+.expo-shared/
+web-build/
 dist/
 build/
 
-# IDE settings
-.vscode/
-.idea/
-*.sublime-workspace
+# Android
+android/
+*.keystore
+*.jks
+gradle-app.properties
+.gradle/
+local.properties
 
-# OS files
+# iOS
+ios/
+.xcworkspace/
+.xcodeproj/
+*.mobileprovision
+*.cer
+*.p12
+
+# Environment Variables (Keep secure!)
+.env
+.env.local
+.env.*.local
+.env.*
+
+# OS
 .DS_Store
+.DS_Store?
+._*
 Thumbs.db
+desktop.ini
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# Misc
+logs/
+*.log
+npm-debug.log*
+package-lock.json.bak

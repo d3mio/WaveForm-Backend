@@ -1,5 +1,8 @@
 const router = require('express').Router();
 const deviceController = require('../controllers/deviceController');
+const authMiddleware = require('../middleware/auth');
+
+router.use(authMiddleware);
 
 /**
  * Routes for managing the ICECAP-Lite wearable hardware.

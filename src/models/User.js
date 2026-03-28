@@ -15,7 +15,12 @@ const userSchema = new mongoose.Schema({
     },
     passwordHash: {
         type: String,
-        required: true
+        required: function() { return !this.googleId; }
+    },
+    googleId: {
+        type: String,
+        unique: true,
+        sparse: true
     },
     callingName: {
         type: String,
@@ -60,6 +65,14 @@ const userSchema = new mongoose.Schema({
     profilePicture: {
         type: String, // URL to the uploaded image
         default: null
+    },
+    points: {
+        type: Number,
+        default: 0
+    },
+    completedActivities: {
+        type: [String],
+        default: []
     }
 }, {
     timestamps: true

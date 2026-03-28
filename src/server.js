@@ -1,27 +1,24 @@
 require('dotenv').config();
-const http = require('http');
-const app = require('./app');
-const connectDB = require('./config/database');
+const app            = require('./app');
+const connectDB      = require('./config/database');
+const btStreamService = require('./services/eeg/btStreamService');
 
-// Server configuration
-const PORT = process.env.PORT || 5000;
-
-// Create HTTP Server
-const server = http.createServer(app);
+const PORT = process.env.PORT || 5001;
 
 // Connect to Database
-// Connect to Database (Optional)
-connectDB().catch(err => console.error("DB Connection Failed:", err));
+connectDB();
 
-// Start server immediately
-server.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-});
+app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server running on http://0.0.0.0:${PORT} (Visible to devices)`);
 
-// Handle graceful shutdown if needed
-process.on('SIGTERM', () => {
-    console.log('SIGTERM signal received: closing HTTP server');
-    server.close(() => {
-        console.log('HTTP server closed');
+    // Try to auto-connect to paired WaveForm-EEG Bluetooth device
+    btStreamService.autoConnect().then(path => {
+        if (path) {
+            console.log(`[BT Stream] Auto-connected via Bluetooth: ${path}`);
+        } else {
+            console.log('[BT Stream] No paired Bluetooth EEG device found. Skipping BT auto-connect.');
+        }
+    }).catch(err => {
+        console.warn('[BT Stream] BT auto-connect failed:', err.message);
     });
 });

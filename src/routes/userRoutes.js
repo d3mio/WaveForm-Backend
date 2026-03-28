@@ -36,4 +36,7 @@ router.post('/avatar', upload.single('avatar'), userController.uploadAvatar);
 // Updates global app settings (notifications, health data links)
 router.put('/preferences', userController.updatePreferences);
 
+// Search for other users
+router.get('/search', userController.searchUsers);
+
 module.exports = router;

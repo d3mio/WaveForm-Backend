@@ -1,5 +1,8 @@
 const router = require('express').Router();
 const tdcsController = require('../controllers/tdcsController');
+const authMiddleware = require('../middleware/auth');
+
+router.use(authMiddleware);
 
 /**
  * Routes for controlling the stimulation device.

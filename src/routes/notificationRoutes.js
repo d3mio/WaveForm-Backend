@@ -1,5 +1,8 @@
 const router = require('express').Router();
 const notificationController = require('../controllers/notificationController');
+const authMiddleware = require('../middleware/auth');
+
+router.use(authMiddleware);
 
 /**
  * Routes for the User Alerts and Notifications system.

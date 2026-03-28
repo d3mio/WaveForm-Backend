@@ -43,21 +43,30 @@ exports.pairDevice = async (req, res) => {
     const userId = req.userId || (req.user && req.user.id);
     const { deviceId, deviceName } = req.body;
 
+    if (!userId) {
+        return res.status(401).json({ error: 'User certification required for pairing' });
+    }
+
     if (!deviceId) {
         return res.status(400).json({ error: 'Device ID is required' });
     }
 
     try {
-        // Find if user already has a device or if this device is paired to someone else
-        let device = await Device.findOne({ userId });
+        // 1. Clear any old devices linked to this user for a fresh pair
+        await Device.deleteMany({ userId });
+
+        // 2. Try to find if this exact device is already registered by ANY user
+        let device = await Device.findOne({ deviceId });
 
         if (device) {
-            device.deviceId = deviceId;
+            // Already exists - update ownership and status
+            device.userId = userId;
             device.deviceName = deviceName || device.deviceName;
             device.status = 'online';
             device.lastSync = new Date();
             await device.save();
         } else {
+            // New device - create it
             device = await Device.create({
                 userId,
                 deviceId,
@@ -72,7 +81,10 @@ exports.pairDevice = async (req, res) => {
         });
     } catch (error) {
         console.error('pairDevice error:', error);
-        res.status(500).json({ error: 'Failed to link device' });
+        res.status(500).json({ 
+            error: 'Failed to link device', 
+            details: process.env.NODE_ENV === 'development' ? error.message : undefined 
+        });
     }
 };
 
