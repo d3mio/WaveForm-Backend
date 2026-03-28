@@ -3,7 +3,7 @@ const router = express.Router();
 
 // Implemented Routes
 const authRoutes = require('./auth');
-const meRoutes = require('./me');
+const profileRoutes = require('./profileRoutes');
 const userRoutes = require('./userRoutes');
 const notificationRoutes = require('./notificationRoutes');
 const deviceRoutes = require('./deviceRoutes');
@@ -21,7 +21,7 @@ const healthRoutes = require('./health');
 // Mount routes
 router.use('/health', healthRoutes);
 router.use('/auth', authRoutes);
-router.use('/me', meRoutes);
+router.use('/profile', profileRoutes);
 router.use('/users', userRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/devices', deviceRoutes);

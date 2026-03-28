@@ -1,5 +1,4 @@
-const userService = require('../services/userService');
-const activityService = require('../services/activityService');
+const userService = require('../services/profile/userService');
 
 /**
  * Handles account and profile management for users.
@@ -7,220 +6,165 @@ const activityService = require('../services/activityService');
 class UserController {
 
     // Retrieves the current user's profile details
+    // GET /api/me
     async getProfile(req, res) {
-        const userId = req.userId || (req.user && req.user.id);
-        
+        const userId = req.userId;
+
         if (!userId) {
-            return res.status(401).json({ message: 'User ID not found in session' });
+            return res.status(401).json({ error: 'User not authenticated' });
         }
 
         try {
             const user = await userService.getUser(userId);
             if (!user) {
-                return res.status(404).json({ message: 'User profile not found' });
+                return res.status(404).json({ error: 'User profile not found' });
             }
 
-            // Remove the password and transform relative profile picture to absolute
+            // Remove the password before sending the profile to the frontend
             const userProfile = user.toObject();
             delete userProfile.passwordHash;
-
-            if (userProfile.profilePicture && userProfile.profilePicture.startsWith('/')) {
-                const baseUrl = process.env.APP_URL || `http://${req.hostname}:${process.env.PORT || 5001}`;
-                userProfile.profilePicture = `${baseUrl}${userProfile.profilePicture}`;
-            }
 
             res.json(userProfile);
         } catch (error) {
             console.error('getProfile error:', error);
-            res.status(500).json({ message: 'Internal system error' });
+            res.status(500).json({ error: 'Internal system error' });
         }
     }
 
     // Updates profile details like name, email, or language
+    // PATCH /api/me
     async updateProfile(req, res) {
-        const userId = req.userId || (req.user && req.user.id);
-        
+        const userId = req.userId;
+        const { fullName, callingName, email, language } = req.body;
+
         if (!userId) {
-            return res.status(401).json({ message: 'User ID not found in session' });
+            return res.status(401).json({ error: 'User not authenticated' });
         }
-        const { fullName, callingName, backupEmail, language, points } = req.body;
 
         try {
             const updatedUser = await userService.updateProfile(userId, {
-                fullName, callingName, backupEmail, language, points
+                fullName, callingName, email, language
             });
 
             if (!updatedUser) {
-                return res.status(404).json({ message: 'Could not find user to update' });
+                return res.status(404).json({ error: 'Could not find user to update' });
             }
-            res.json({ message: 'Profile saved successfully', user: updatedUser });
+
+            // Strip sensitive fields
+            const userProfile = updatedUser.toObject();
+            delete userProfile.passwordHash;
+
+            res.json({ message: 'Profile saved successfully', user: userProfile });
         } catch (error) {
             console.error('updateProfile error:', error);
-            res.status(500).json({ message: 'Failed to save changes' });
+            res.status(500).json({ error: 'Failed to save changes' });
         }
     }
 
     // Saves changes to specific setting categories (e.g., Notifications or Health)
+    // PATCH /api/me/preferences
     async updatePreferences(req, res) {
-        const userId = req.userId || (req.user && req.user.id);
-        
-        if (!userId) {
-            return res.status(401).json({ message: 'User ID not found in session' });
-        }
+        const userId = req.userId;
         const { notificationsEnabled, sessionRemindersEnabled, healthDataSyncEnabled } = req.body;
 
+        if (!userId) {
+            return res.status(401).json({ error: 'User not authenticated' });
+        }
+
         try {
-            const user = await userService.updatePreferences(userId, {
-                notificationsEnabled,
-                sessionRemindersEnabled,
-                healthDataSyncEnabled
+            const updatedUser = await userService.updatePreferences(userId, {
+                notificationsEnabled, sessionRemindersEnabled, healthDataSyncEnabled
             });
 
-            if (!user) {
-                return res.status(404).json({ message: 'User not found' });
+            if (!updatedUser) {
+                return res.status(404).json({ error: 'User not found' });
             }
-
-            res.json({ message: 'Preferences updated', preferences: user.preferences });
+            res.json({
+                message: 'Preferences updated successfully',
+                preferences: updatedUser.preferences
+            });
         } catch (error) {
             console.error('updatePreferences error:', error);
-            res.status(500).json({ message: 'Failed to update preferences' });
+            res.status(500).json({ error: 'Internal server error' });
         }
     }
 
-    // Marks an activity as completed for the current user
-    async completeActivity(req, res) {
-        const userId = req.userId || (req.user && req.user.id);
-        
-        if (!userId) {
-            return res.status(401).json({ message: 'User ID not found in session' });
-        }
-        const { activityId } = req.body;
-
-        if (!activityId) {
-            return res.status(400).json({ message: 'Activity ID is required' });
-        }
+    // Retrieves privacy-specific settings
+    // GET /api/me/privacy
+    async getPrivacySettings(req, res) {
+        const userId = req.userId;
 
         try {
-            const updatedUser = await userService.completeActivity(userId, activityId);
-            if (!updatedUser) {
-                return res.status(404).json({ message: 'User not found' });
-            }
-            res.json({ message: 'Activity marked as completed', completedActivities: updatedUser.completedActivities });
-        } catch (error) {
-            console.error('completeActivity error:', error);
-            res.status(500).json({ message: 'Failed to record activity completion' });
-        }
-    }
-
-    // Processes a new profile picture upload
-    async uploadAvatar(req, res) {
-        if (!req.file) {
-            return res.status(400).json({ message: 'No image was provided' });
-        }
-        
-        const userId = req.userId || (req.user && req.user.id);
-
-        if (!userId) {
-            return res.status(401).json({ message: 'User ID not found in session' });
-        }
-
-        // Store relative path in DB for portability
-        const relativePath = `/uploads/${req.file.filename}`;
-        
-        // Generate the full web link using APP_URL for the frontend response
-        const baseUrl = process.env.APP_URL || `http://${req.hostname}:${process.env.PORT || 5001}`;
-        const absoluteUrl = `${baseUrl}${relativePath}`;
-
-        try {
-            // Update user in DB with RELATIVE path
-            const updatedUser = await userService.updateProfilePicture(userId, relativePath);
-
-            // Return the absolute URL for immediate display
-            const userResponse = updatedUser.toObject();
-            delete userResponse.passwordHash;
-            userResponse.profilePicture = absoluteUrl;
+            const user = await userService.getUser(userId);
+            if (!user) return res.status(404).json({ error: 'User not found' });
 
             res.json({
-                message: 'Profile photo uploaded successfully',
-                avatarUrl: absoluteUrl,
-                user: userResponse
+                profileVisibility: 'Private',
+                dataSharing: true,
+                personalizedAds: false,
+                ...user.privacySettings // From model if exists
             });
         } catch (error) {
-            console.error('uploadAvatar error:', error);
-            res.status(500).json({ message: 'Failed to update profile picture' });
-        }
-    }
-
-    // Atomically increments user points (XP)
-    async addPoints(req, res) {
-        const userId = req.userId || (req.user && req.user.id);
-        
-        if (!userId) {
-            return res.status(401).json({ message: 'User ID not found in session' });
-        }
-        const { amount } = req.body;
-
-        if (amount === undefined || typeof amount !== 'number') {
-            return res.status(400).json({ message: 'Valid point amount is required' });
-        }
-
-        try {
-            const updatedUser = await userService.addPoints(userId, amount);
-            if (!updatedUser) {
-                return res.status(404).json({ message: 'User not found' });
-            }
-            res.json({ message: 'Points rewarded successfully', points: updatedUser.points });
-        } catch (error) {
-            console.error('addPoints error:', error);
-            res.status(500).json({ message: 'Failed to update points' });
-        }
-    }
-
-    // NEW: Retrieves a unified list of recent EEG and tDCS activities
-    async getRecentActivities(req, res) {
-        const userId = req.userId || (req.user && req.user.id) || '1';
-        try {
-            const activities = await activityService.getRecentActivities(userId, 10);
-            console.log(`[UserController] Returning ${activities.length} activities for user ${userId}`);
-            res.json({ activities });
-        } catch (error) {
-            console.error('getRecentActivities error:', error);
-            res.status(500).json({ error: 'Failed to fetch recent activities' });
-        }
-    }
-
-    // NEW: Searches for users
-    async searchUsers(req, res) {
-        const { query } = req.query;
-        if (!query) {
-            return res.status(400).json({ error: 'Query parameter is required' });
-        }
-
-        try {
-            const users = await userService.searchUsers(query);
-            res.json(users);
-        } catch (error) {
-            console.error('searchUsers error:', error);
-            res.status(500).json({ error: 'Failed to search users' });
-        }
-    }
-    // Retrieves user privacy settings
-    async getPrivacySettings(req, res) {
-        try {
-            res.json({ message: 'Privacy settings retrieved', privacy: { publicProfile: false, shareAnalytics: true } });
-        } catch (error) {
-            console.error('getPrivacySettings error:', error);
             res.status(500).json({ error: 'Failed to retrieve privacy settings' });
         }
     }
 
-    // Exports user data as JSON
+    // Handles the request to download all user records as JSON
+    // GET /api/me/export
     async exportUserData(req, res) {
+        const userId = req.userId;
+
         try {
-            res.json({ message: 'User data exported', data: {} });
+            const user = await userService.getUser(userId);
+            if (!user) return res.status(404).json({ error: 'User not found' });
+
+            // In a real app, this would aggregate data from all collections (EEG, Mood, etc.)
+            const userData = {
+                profile: user,
+                exportedAt: new Date().toISOString(),
+                disclaimer: 'This file contains your personal data records from ICECAP-Lite.'
+            };
+
+            res.setHeader('Content-Type', 'application/json');
+            res.setHeader('Content-Disposition', `attachment; filename=user-data-${userId}.json`);
+            res.send(JSON.stringify(userData, null, 2));
         } catch (error) {
-            console.error('exportUserData error:', error);
-            res.status(500).json({ error: 'Failed to export user data' });
+            res.status(500).json({ error: 'Data export failed' });
+        }
+    }
+
+    // Processes a new profile picture upload
+    // POST /api/me/avatar
+    async uploadAvatar(req, res) {
+        if (!req.file) {
+            return res.status(400).json({ error: 'No image was provided' });
+        }
+
+        const userId = req.userId;
+
+        if (!userId) {
+            return res.status(401).json({ error: 'User not authenticated' });
+        }
+
+        // Generate the relative URL for the uploaded photo
+        const avatarUrl = `/uploads/${req.file.filename}`;
+
+        try {
+            // Update user in DB
+            const updatedUser = await userService.updateProfilePicture(userId, avatarUrl);
+
+            if (!updatedUser) {
+                return res.status(404).json({ error: 'User not found' });
+            }
+
+            res.json({
+                message: 'Profile photo uploaded successfully',
+                avatarUrl: avatarUrl,
+                user: updatedUser
+            });
+        } catch (error) {
+            console.error('uploadAvatar error:', error);
+            res.status(500).json({ error: 'Failed to update profile picture' });
         }
     }
 }
