@@ -1,4 +1,4 @@
-const NotificationService = require('../services/notificationService');
+const NotificationService = require('../services/notifications/notificationService');
 
 /**
  * Manages personalized alerts and system messages for the user.

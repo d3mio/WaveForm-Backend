@@ -1,4 +1,4 @@
-const userService = require('../services/userService');
+const userService = require('../services/profile/userService');
 
 /**
  * Handles account and profile management for users.
@@ -88,7 +88,7 @@ class UserController {
     // Marks an activity as completed for the current user
     async completeActivity(req, res) {
         const userId = req.userId || (req.user && req.user.id);
-        
+
         if (!userId) {
             return res.status(401).json({ message: 'User ID not found in session' });
         }
@@ -185,7 +185,7 @@ class UserController {
     // Atomically increments user points (XP)
     async addPoints(req, res) {
         const userId = req.userId || (req.user && req.user.id);
-        
+
         if (!userId) {
             return res.status(401).json({ message: 'User ID not found in session' });
         }
