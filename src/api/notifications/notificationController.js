@@ -1,4 +1,4 @@
-const NotificationService = require('../services/notifications/notificationService');
+const NotificationService = require('../../services/notifications/notificationService');
 
 /**
  * Manages personalized alerts and system messages for the user.
@@ -51,7 +51,7 @@ exports.markAsRead = async (req, res) => {
 // Clears all unread badges for the user
 exports.markAllAsRead = async (req, res) => {
     try {
-        const userId = req.user ? req.user.id : req.body.userId || '1';
+        const userId = (req.user && req.user.id) ? req.user.id : ((req.body && req.body.userId) ? req.body.userId : '1');
         const success = await NotificationService.markAllAsRead(userId);
 
         if (success) {

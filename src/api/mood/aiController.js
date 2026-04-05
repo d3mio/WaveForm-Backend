@@ -1,5 +1,5 @@
-const Mood = require('../models/Mood');
-const User = require('../models/User');
+const Mood = require('../../models/Mood');
+const User = require('../../models/User');
 const axios = require('axios');
 
 // Cerebras API Configuration

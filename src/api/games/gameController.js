@@ -1,5 +1,5 @@
-const GameScore = require('../models/GameScore');
-const GameSession = require('../models/GameSession');
+const GameScore = require('../../models/GameScore');
+const GameSession = require('../../models/GameSession');
 
 exports.updateScore = async (req, res) => {
     try {

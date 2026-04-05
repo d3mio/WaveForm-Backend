@@ -1,5 +1,5 @@
-const Sound = require('../models/Sound');
-const { sendSuccess, sendError } = require('../utils/responseUtils');
+const Sound = require('../../models/Sound');
+const { sendSuccess, sendError } = require('../../utils/responseUtils');
 
 exports.getAllSounds = async (req, res) => {
     try {

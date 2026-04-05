@@ -1,4 +1,4 @@
-const JournalEntry = require('../models/JournalEntry');
+const JournalEntry = require('../../models/JournalEntry');
 
 class JournalService {
     async getEntries(userId) {

@@ -1,4 +1,4 @@
-const Mood = require('../models/Mood');
+const Mood = require('../../models/Mood');
 
 /**
  * Handles mood tracking and history for the user.

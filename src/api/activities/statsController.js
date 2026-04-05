@@ -1,5 +1,5 @@
-const EEGSession = require('../models/EEGSession');
-const Mood = require('../models/Mood');
+const EEGSession = require('../../models/EEGSession');
+const Mood = require('../../models/Mood');
 
 /**
  * Aggregates EEG and Mood data for user statistics dashboards.

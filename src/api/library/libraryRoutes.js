@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const libraryController = require('../controllers/libraryController');
-const auth = require('../middleware/auth');
+const libraryController = require('./libraryController');
+const auth = require('../../middleware/auth');
 
 /**
  * @route   GET /api/library

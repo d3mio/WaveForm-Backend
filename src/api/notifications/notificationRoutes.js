@@ -1,6 +1,6 @@
 const router = require('express').Router();
-const notificationController = require('../controllers/notificationController');
-const authMiddleware = require('../middleware/auth');
+const notificationController = require('./notificationController');
+const authMiddleware = require('../../middleware/auth');
 
 router.use(authMiddleware);
 

@@ -1,4 +1,4 @@
-const Device = require('../models/Device');
+const Device = require('../../models/Device');
 
 /**
  * Handles communication and management for the wearable hardware.

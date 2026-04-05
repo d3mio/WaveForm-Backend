@@ -1,4 +1,4 @@
-const stimulationService = require('../services/tdcs/stimulationService');
+const stimulationService = require('../../services/tdcs/stimulationService');
 
 /**
  * Handles requests related to tDCS stimulation sessions.

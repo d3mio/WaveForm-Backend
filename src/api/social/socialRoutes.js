@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const socialController = require('../controllers/socialController');
-const auth = require('../middleware/auth');
+const socialController = require('./socialController');
+const auth = require('../../middleware/auth');
 
 /**
  * @route   POST /api/social/follow

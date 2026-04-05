@@ -1,4 +1,4 @@
-const journalService = require('../services/journalService');
+const journalService = require('./journalService');
 
 class JournalController {
     async getEntries(req, res) {

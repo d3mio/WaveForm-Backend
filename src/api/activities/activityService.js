@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
-const EEGSession = require('../models/EEGSession');
-const TDCSSession = require('../models/TDCSSession');
+const EEGSession = require('../../models/EEGSession');
+const TDCSSession = require('../../models/TDCSSession');
 
 /**
  * Service to aggregate and format activities from different sources (EEG, tDCS).

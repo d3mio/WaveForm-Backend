@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const authMiddleware = require('../middleware/auth');
-const moodController = require('../controllers/moodController');
+const authMiddleware = require('../../middleware/auth');
+const moodController = require('./moodController');
 
 // All mood routes require authentication
 router.use(authMiddleware);

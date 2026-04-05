@@ -1,5 +1,5 @@
-const User = require('../models/User');
-const Sound = require('../models/Sound');
+const User = require('../../models/User');
+const Sound = require('../../models/Sound');
 
 /**
  * Get user's saved sounds
