@@ -1,7 +1,7 @@
 require('dotenv').config();
 const app            = require('./app');
 const connectDB      = require('./config/database');
-const btStreamService = require('./services/eeg/btStreamService');
+const btStreamService = require('./api/eeg/btStreamService');
 
 const PORT = process.env.PORT || 5001;
 
