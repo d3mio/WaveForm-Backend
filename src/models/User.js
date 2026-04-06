@@ -56,18 +56,14 @@ const userSchema = new mongoose.Schema({
         type: String, // URL to the uploaded image
         default: null
     },
-    savedSounds: [{
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'Sound'
-    }],
-    followers: [{
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'User'
-    }],
-    following: [{
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'User'
-    }]
+    points: {
+        type: Number,
+        default: 0
+    },
+    completedActivities: {
+        type: [String],
+        default: []
+    }
 }, {
     timestamps: true
 });
